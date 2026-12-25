@@ -62,27 +62,47 @@
     });
 
     // ------------------------------------------------------------------------
-    // 1. İteratif Uçuş Fiziği Çözücü (ISA + Sürükleme Polari + Breguet Yakınsama)
-    //    Dayanak: S=10 m², AR=8, e=0,80, CD0=0,022, dış pod Δf=0,03 m²/pod,
-    //             sürekli itki %90, TSFC=0,80 1/sa, 300 km gidiş + 300 km dönüş + %10 rezerv
+    // 1. İteratif Uçuş Fiziği Çözücü (Tam ISA + Sıkıştırılabilir KCAS→TAS +
+    //    Sürükleme Polari + Sürekli Tropopoz İtkisi + Breguet Yakınsama)
+    //    Varsayımlar: S=10 m², AR=8, e=0,80, CD0=0,022, Δf_pod=0,03 m²/pod,
+    //                 CLmax=1,4, sürekli itki %90, TSFC=0,80 1/sa, %5 konum tutma payı,
+    //                 300+300 km transit (380 kt / 30.000 ft), %10 yakıt rezervi
     // ------------------------------------------------------------------------
     const G = 9.80665;
     const RHO0 = 1.225;
+    const P0 = 101325;
+    const A0 = 340.294;
     const S_WING = 10.0;
     const AR_WING = 8.0;
     const OSWALD_E = 0.80;
+    const CL_MAX = 1.40;
     const TSFC_SI = 0.80 / (3600 * G); // kg / (s * N)
+    const TROP_FT = 36089.24; // 11.000 m ISA tropopoz
 
     function isaAt(altFt) {
-      const hm = altFt * 0.3048;
+      const hm = Math.max(0, altFt) * 0.3048;
       if (hm <= 11000) {
         const T = 288.15 - 0.0065 * hm;
+        const P = P0 * Math.pow(T / 288.15, 5.25588);
         const rho = RHO0 * Math.pow(T / 288.15, 4.25588);
-        return { rho: rho, sigma: rho / RHO0, a: Math.sqrt(1.4 * 287.05 * T) };
+        return { T: T, P: P, rho: rho, sigma: rho / RHO0, a: Math.sqrt(1.4 * 287.05 * T) };
       }
       const T = 216.65;
-      const rho = 0.363918 * Math.exp(-(hm - 11000) / 6341.62);
-      return { rho: rho, sigma: rho / RHO0, a: Math.sqrt(1.4 * 287.05 * T) };
+      const expTerm = Math.exp(-(hm - 11000) / 6341.62);
+      const P = 22632.06 * expTerm;
+      const rho = 0.363918 * expTerm;
+      return { T: T, P: P, rho: rho, sigma: rho / RHO0, a: Math.sqrt(1.4 * 287.05 * T) };
+    }
+
+    const SIGMA_TROP = isaAt(TROP_FT).sigma;
+
+    // Sıkıştırılabilir KCAS → TAS (kt) ve Mach dönüşümü (Bulgu 8)
+    function kcasToTas(kcas, altFt) {
+      const atm = isaAt(altFt);
+      const vCasMs = kcas * 0.514444;
+      const qc = P0 * (Math.pow(1 + 0.2 * Math.pow(vCasMs / A0, 2), 3.5) - 1);
+      const M = Math.sqrt(5 * (Math.pow(qc / atm.P + 1, 2 / 7) - 1));
+      return { tasKt: (M * atm.a) / 0.514444, mach: M };
     }
 
     function calcDrag(massKg, vKt, altFt, extPods, isCleanNose) {
@@ -91,7 +111,6 @@
       const M = vMs / atm.a;
       const q = 0.5 * atm.rho * vMs * vMs;
       const cd0 = 0.022 + (isCleanNose ? 0 : extPods * 0.003);
-      // Transonik dalga sürüklemesi (ok kanatlı jet: M_dd = 0,76 üzeri sürükleme artışı)
       const cdWave = M > 0.76 ? 16.0 * Math.pow(M - 0.76, 3.0) : 0;
       const CL = (massKg * G) / (q * S_WING);
       const CDi = (CL * CL) / (Math.PI * AR_WING * OSWALD_E);
@@ -99,12 +118,16 @@
       return { D: q * S_WING * CD, CL: CL, CD: CD, LD: CL / CD, M: M };
     }
 
+    // Sürekli tropopoz itki modeli (Bulgu 2: 36.089 ft'te sıfır basamak sıçraması)
     function calcJetThrustN(t0Kn, vKt, altFt) {
       const atm = isaAt(altFt);
       const M = (vKt * 0.514444) / atm.a;
-      // Stratosferde küçük turbofan itki düşüşü (gerçekçi 39–42k ft servis tavanı)
-      const lapseExp = altFt > 36000 ? 0.96 : 0.72;
-      return 0.90 * t0Kn * 1000 * Math.pow(atm.sigma, lapseExp) * Math.max(0.58, 1.0 - 0.22 * M);
+      const machFactor = Math.max(0.58, 1.0 - 0.22 * M);
+      if (altFt <= TROP_FT) {
+        return 0.90 * t0Kn * 1000 * Math.pow(atm.sigma, 0.72) * machFactor;
+      }
+      const tTrop = 0.90 * t0Kn * 1000 * Math.pow(SIGMA_TROP, 0.72) * machFactor;
+      return tTrop * (atm.sigma / SIGMA_TROP);
     }
 
     // Aktif görev yükü ve balast kütlesi (iterasyonda doğrudan kullanılır)
@@ -136,10 +159,34 @@
     const podPenalty = cfg.podDragPenaltyKtPerPod !== undefined ? cfg.podDragPenaltyKtPerPod : 8;
     const twRatio = state.thrust / (state.mtow * G);
 
+    // Bulgu 1: Tanker için Blok 1 (275 KCAS / 25.000 ft → ~397,7 kt TAS) vs Blok 2 (460 kt / 30.000 ft)
+    let missionSpeedKt = ac.cruiseSpeedKt;
+    let missionAltFt = ac.altitudeFt;
+    let profileLabel = ac.shortName + " (" + ac.cruiseSpeedKt + " kt / " + ac.altitudeFt.toLocaleString("tr-TR") + " ft)";
+    if (ac.id === "kc135r" && cfg.id !== "blok2a") {
+      const conv = kcasToTas(ac.blok1RefuelKcas || 275, ac.blok1RefuelAltFt || 25000);
+      missionSpeedKt = conv.tasKt;
+      missionAltFt = ac.blok1RefuelAltFt || 25000;
+      profileLabel = "KC-135R Blok 1 İkmal Penceresi (275 KCAS = " + fmt(missionSpeedKt, 1) + " kt TAS / 25.000 ft)";
+    } else if (ac.id === "kc135r" && cfg.id === "blok2a") {
+      profileLabel = "KC-135R Blok 2 Transit (460 kt TAS / 30.000 ft)";
+    }
+
+    // %5 konum tutma hız fazlası (Bulgu 8)
+    const speedAllowanceFactor = 1.05;
+    const effectiveMissionSpeedKt = missionSpeedKt * speedAllowanceFactor;
+    const missionMach = (missionSpeedKt * 0.514444) / isaAt(missionAltFt).a;
+
+    // Stall hızı (KEAS) ve 275 KCAS ikmal penceresi kontrol marjı (Bulgu 8)
+    const stallSpeedKeas = Math.sqrt((2 * mtowKg * G) / (RHO0 * S_WING * CL_MAX)) / 0.514444;
+    const refuelControlRatio = 275 / Math.max(1, stallSpeedKeas);
+
     let cleanCruiseKt = 0;
     let dragPenaltyKt = 0;
     let achievableSpeedKt = 0;
     let achievableCeilingFt = 0;
+    let speedBoundPrefix = "";
+    let ceilingBoundPrefix = "";
     let aeroDragKn = 0;
     let aeroThrustKn = 0;
     let aeroLD = 0;
@@ -147,67 +194,88 @@
     let climbRateFpm = 0;
 
     if (cfg.id === "confc") {
-      // Pervaneli / turboprop sınıfı: 460 kt jet zarfına erişemez
+      // Bulgu 4: Konfigürasyon C sabit turboprop referans modeli — açıkça "Tahmini" etiketli ve tutarlı T/D
       cleanCruiseKt = 245 - (state.mtow - 1.5) * 18;
       dragPenaltyKt = externalPodCount * podPenalty;
       achievableSpeedKt = clamp(cleanCruiseKt - dragPenaltyKt, 175, 275);
       achievableCeilingFt = Math.round(clamp(27500 - externalPodCount * 800 - (state.mtow - 1.5) * 1800, 20000, 28500));
-      const dRef = calcDrag(mtowKg, achievableSpeedKt, Math.min(ac.altitudeFt, achievableCeilingFt), externalPodCount, false);
+      const dRef = calcDrag(mtowKg, effectiveMissionSpeedKt, Math.min(missionAltFt, achievableCeilingFt), externalPodCount, false);
       aeroDragKn = dRef.D / 1000;
-      aeroThrustKn = aeroDragKn * 1.05;
+      thrustMarginRatio = clamp((achievableSpeedKt / Math.max(1, effectiveMissionSpeedKt)), 0.45, 0.90);
+      aeroThrustKn = aeroDragKn * thrustMarginRatio;
       aeroLD = dRef.LD;
-      thrustMarginRatio = 0.72;
-      climbRateFpm = 180;
+      climbRateFpm = 0;
     } else {
-      // İteratif 2'li arama (binary search) ile gerçek ulaşılabilir seyir hızı (T_avail = D)
+      // İteratif 2'li arama (binary search) + sınır tespiti (Bulgu 6)
+      const V_LO = 260, V_HI = 560;
       function solveMaxSpeedKt(pods, cleanFlag) {
-        let lo = 260, hi = 560;
-        for (let b = 0; b < 18; b++) {
+        const dLo = calcDrag(mtowKg, V_LO, missionAltFt, pods, cleanFlag).D;
+        if (calcJetThrustN(state.thrust, V_LO, missionAltFt) < dLo) return { v: V_LO, bound: "< " };
+        const dHi = calcDrag(mtowKg, V_HI, missionAltFt, pods, cleanFlag).D;
+        if (calcJetThrustN(state.thrust, V_HI, missionAltFt) >= dHi) return { v: V_HI, bound: "≥ " };
+        let lo = V_LO, hi = V_HI;
+        for (let b = 0; b < 20; b++) {
           const mid = 0.5 * (lo + hi);
-          const d = calcDrag(mtowKg, mid, ac.altitudeFt, pods, cleanFlag).D;
-          const t = calcJetThrustN(state.thrust, mid, ac.altitudeFt);
+          const d = calcDrag(mtowKg, mid, missionAltFt, pods, cleanFlag).D;
+          const t = calcJetThrustN(state.thrust, mid, missionAltFt);
           if (t >= d) lo = mid; else hi = mid;
         }
-        return lo;
+        return { v: lo, bound: "" };
       }
 
-      cleanCruiseKt = solveMaxSpeedKt(0, true);
-      achievableSpeedKt = isCleanNose ? cleanCruiseKt : solveMaxSpeedKt(externalPodCount, false);
+      const cleanRes = solveMaxSpeedKt(0, true);
+      const netRes = isCleanNose ? cleanRes : solveMaxSpeedKt(externalPodCount, false);
+      cleanCruiseKt = cleanRes.v;
+      achievableSpeedKt = netRes.v;
+      speedBoundPrefix = netRes.bound;
       dragPenaltyKt = Math.max(0, cleanCruiseKt - achievableSpeedKt);
 
-      // İteratif 2'li arama ile gerçek servis tavanı (kalan tırmanma ≥ 300 ft/dk @ 400 kt)
-      let cLo = 22000, cHi = 46000;
+      // İteratif 2'li arama ile gerçek servis tavanı (kalan tırmanma ≥ 300 ft/dk @ 400 kt) + sınır tespiti (Bulgu 6)
+      const C_LO = 22000, C_HI = 46000;
       const ceilTestKt = Math.min(400, achievableSpeedKt);
-      for (let c = 0; c < 18; c++) {
-        const midFt = 0.5 * (cLo + cHi);
-        const d = calcDrag(mtowKg, ceilTestKt, midFt, externalPodCount, isCleanNose).D;
-        const t = calcJetThrustN(state.thrust, ceilTestKt, midFt);
-        const rcFpm = ((t - d) * (ceilTestKt * 0.514444) / (mtowKg * G)) * 196.85;
-        if (rcFpm >= 300) cLo = midFt; else cHi = midFt;
+      function rcAt(altFt) {
+        const d = calcDrag(mtowKg, ceilTestKt, altFt, externalPodCount, isCleanNose).D;
+        const t = calcJetThrustN(state.thrust, ceilTestKt, altFt);
+        return ((t - d) * (ceilTestKt * 0.514444) / (mtowKg * G)) * 196.85;
       }
-      achievableCeilingFt = Math.round(cLo / 50) * 50;
+      if (rcAt(C_LO) < 300) {
+        achievableCeilingFt = C_LO;
+        ceilingBoundPrefix = "< ";
+      } else if (rcAt(C_HI) >= 300) {
+        achievableCeilingFt = C_HI;
+        ceilingBoundPrefix = "≥ ";
+      } else {
+        let cLo = C_LO, cHi = C_HI;
+        for (let c = 0; c < 20; c++) {
+          const midFt = 0.5 * (cLo + cHi);
+          if (rcAt(midFt) >= 300) cLo = midFt; else cHi = midFt;
+        }
+        achievableCeilingFt = Math.round(cLo / 50) * 50;
+      }
 
-      // Tasarım noktasında gerçek aerodinamik ve itki/sürükleme oranı
-      const dOp = calcDrag(mtowKg, ac.cruiseSpeedKt, ac.altitudeFt, externalPodCount, isCleanNose);
-      const tOp = calcJetThrustN(state.thrust, ac.cruiseSpeedKt, ac.altitudeFt);
+      // Görev noktasında (%5 konum tutma hız fazlasıyla) gerçek aerodinamik & itki/sürükleme oranı
+      const dOp = calcDrag(mtowKg, effectiveMissionSpeedKt, missionAltFt, externalPodCount, isCleanNose);
+      const tOp = calcJetThrustN(state.thrust, effectiveMissionSpeedKt, missionAltFt);
       aeroDragKn = dOp.D / 1000;
       aeroThrustKn = tOp / 1000;
       aeroLD = dOp.LD;
       thrustMarginRatio = tOp / Math.max(100, dOp.D);
-      climbRateFpm = Math.round(((tOp - dOp.D) * (ac.cruiseSpeedKt * 0.514444) / (mtowKg * G)) * 196.85);
+      climbRateFpm = Math.round(((tOp - dOp.D) * (effectiveMissionSpeedKt * 0.514444) / (mtowKg * G)) * 196.85);
     }
 
-    const speedDiffKt = achievableSpeedKt - ac.cruiseSpeedKt;
-    const altDiffFt = achievableCeilingFt - ac.altitudeFt;
+    const speedDiffKt = achievableSpeedKt - missionSpeedKt;
+    const altDiffFt = achievableCeilingFt - missionAltFt;
 
-    // İteratif Çok Evreli Yakıt & Refakat Süresi Çözücü
-    // Evre 1 (tırmanış/kalkış ~115 kg) + Evre 2 (300 km buluşma) + Evre 3 (refakat) + Evre 5 (300 km dönüş + %10 rezerv)
+    // Bulgu 3: Yakıt tabanı kaldırıldı (availableFuelKg ≤ 0 ise uygulanamaz!)
     const emptyMassKg = cfg.id === "confc" ? 920 : 1250;
-    const availableFuelKg = Math.max(250, mtowKg - emptyMassKg - totalCarriedMassKg);
+    const availableFuelKg = mtowKg - emptyMassKg - totalCarriedMassKg;
+    const fuelInfeasible = availableFuelKg <= 0;
     const transitSec = 300000 / (380 * 0.514444); // 300 km @ 380 kt
-    const climbFuelKg = 115 * (ac.altitudeFt / 30000);
+    const climbFuelKg = 115 * (missionAltFt / 30000);
 
     function calcEnduranceFor(vKt, altFt, fuelBudgetKg) {
+      if (fuelBudgetKg <= 0) return 0;
+      const vEsc = vKt * speedAllowanceFactor; // %5 konum tutma hız fazlası
       let w = mtowKg - climbFuelKg;
       let fOut = 0;
       for (let i = 0; i < 4; i++) {
@@ -221,25 +289,30 @@
       const fRet = TSFC_SI * calcDrag(wRetMid, 380, 30000, externalPodCount, isCleanNose).D * transitSec;
       const fEscort = Math.max(0, usableFuel - climbFuelKg - fOut - fRet);
       const wEscMid = Math.max(emptyMassKg + totalCarriedMassKg + 150, w - fEscort * 0.5);
-      const dEsc = calcDrag(wEscMid, vKt, altFt, externalPodCount, isCleanNose).D;
+      const dEsc = calcDrag(wEscMid, vEsc, altFt, externalPodCount, isCleanNose).D;
       return Math.max(0, Math.round((fEscort / (TSFC_SI * dEsc)) / 60));
     }
 
-    const enduranceMin = cfg.id === "confc"
-      ? Math.round(calcEnduranceFor(220, 20000, availableFuelKg) * 1.15)
-      : calcEnduranceFor(ac.cruiseSpeedKt, ac.altitudeFt, availableFuelKg);
+    const enduranceMin = fuelInfeasible
+      ? 0
+      : (cfg.id === "confc"
+          ? Math.round(calcEnduranceFor(220, 20000, availableFuelKg) * 1.15)
+          : calcEnduranceFor(missionSpeedKt, missionAltFt, availableFuelKg));
     const lowAltEnduranceMin = ac.id === "c130"
-      ? calcEnduranceFor(335, 9000, availableFuelKg)
+      ? (fuelInfeasible ? 0 : calcEnduranceFor(ac.lowAltSpeedKt || 335, ac.lowAltFt || 9000, availableFuelKg))
       : null;
 
-    // Sabit Nokta (Fixed-Point) İteratif MTOW Yakınsama Çözücü (60 dk eşik refakat süresi için)
+    // Bulgu 5: Sabit Nokta MTOW İterasyonu her zaman bağlayıcı (en kritik) profilde yapılır (C-130 için 9.000 ft alçak evre!)
+    const critSpeedKt = ac.id === "c130" ? (ac.lowAltSpeedKt || 335) : missionSpeedKt;
+    const critAltFt = ac.id === "c130" ? (ac.lowAltFt || 9000) : missionAltFt;
+    const critClimbFuelKg = 115 * (critAltFt / 30000);
     let iterMtow = emptyMassKg + totalCarriedMassKg + 680;
     const iterHistory = [];
     for (let it = 1; it <= 12; it++) {
-      const fOut = TSFC_SI * calcDrag(iterMtow - climbFuelKg * 0.8, 380, 30000, externalPodCount, isCleanNose).D * transitSec;
-      const fEsc = TSFC_SI * calcDrag(iterMtow - climbFuelKg - fOut - 180, ac.cruiseSpeedKt, ac.altitudeFt, externalPodCount, isCleanNose).D * (60 * 60);
-      const fRet = TSFC_SI * calcDrag(iterMtow - climbFuelKg - fOut - fEsc - 60, 380, 30000, externalPodCount, isCleanNose).D * transitSec;
-      const reqFuel = (climbFuelKg + fOut + fEsc + fRet) / 0.90;
+      const fOut = TSFC_SI * calcDrag(iterMtow - critClimbFuelKg * 0.8, 380, 30000, externalPodCount, isCleanNose).D * transitSec;
+      const fEsc = TSFC_SI * calcDrag(iterMtow - critClimbFuelKg - fOut - 180, critSpeedKt * speedAllowanceFactor, critAltFt, externalPodCount, isCleanNose).D * (60 * 60);
+      const fRet = TSFC_SI * calcDrag(iterMtow - critClimbFuelKg - fOut - fEsc - 60, 380, 30000, externalPodCount, isCleanNose).D * transitSec;
+      const reqFuel = (critClimbFuelKg + fOut + fEsc + fRet) / 0.90;
       const nextMtow = emptyMassKg + totalCarriedMassKg + reqFuel;
       iterHistory.push(Math.round(nextMtow));
       if (Math.abs(nextMtow - iterMtow) < 0.5) {
@@ -251,36 +324,44 @@
     const convergedMtowKg = Math.round(iterMtow);
     const convergedIters = iterHistory.length;
 
-    // PDF Raporu TPM: LOS Veri Bağı Ufku (NM · 300 km = 162 NM eşiği)
-    const losHorizonNm = Math.round(1.27 * Math.sqrt(ac.altitudeFt));
-    const lowAltLosNm = ac.id === "c130" ? Math.round(1.27 * Math.sqrt(9000)) : null;
+    // Bulgu 11: Standart 1,23 radyo görüş hattı katsayısı + hava-hava iki uç toplamı
+    const losHorizonNm = Math.round(1.23 * Math.sqrt(missionAltFt));
+    const lowAltLosNm = ac.id === "c130" ? Math.round(1.23 * Math.sqrt(ac.lowAltFt || 9000)) : null;
+    const escAltForLos = Math.max(1500, Math.min(achievableCeilingFt, missionAltFt + state.altOffset));
+    const airToAirLosNm = Math.round(1.23 * (Math.sqrt(missionAltFt) + Math.sqrt(escAltForLos)));
+
+    const bindingEnduranceMin = lowAltEnduranceMin !== null ? Math.min(enduranceMin, lowAltEnduranceMin) : enduranceMin;
 
     let envStatus = "ok";
-    if (speedDiffKt < -15 || altDiffFt < -2000 || (cfg.id !== "confc" && thrustMarginRatio < 1.06) || enduranceMin < 45) {
+    if (fuelInfeasible || speedDiffKt < -15 || altDiffFt < -2000 || (cfg.id !== "confc" && thrustMarginRatio < 1.06) || bindingEnduranceMin < 45) {
       envStatus = "fail";
-    } else if (speedDiffKt < 0 || altDiffFt < 0 || (cfg.id !== "confc" && thrustMarginRatio < 1.15) || enduranceMin < 60) {
+    } else if (speedDiffKt < 0 || altDiffFt < 0 || (cfg.id !== "confc" && thrustMarginRatio < 1.15) || bindingEnduranceMin < 60) {
       envStatus = "warn";
     }
 
     const propDesc = cfg.id === "confc"
-      ? "(Turboprop sınıfı, MTOW=" + fmt(state.mtow, 2) + " ton)"
-      : "(İtki=" + fmt(state.thrust, 1) + " kN, MTOW=" + fmt(state.mtow, 2) + " ton, T/W=" + fmt(twRatio, 2) + ")";
+      ? "(Tahmini · Turboprop Referans, MTOW=" + fmt(state.mtow, 2) + " ton)"
+      : "(İtki=" + fmt(state.thrust, 1) + " kN, MTOW=" + fmt(state.mtow, 2) + " ton, T/W=" + fmt(twRatio, 2) + ", M=" + fmt(missionMach, 3) + ")";
 
-    const endurLine = lowAltEnduranceMin !== null
-      ? "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt) = " + enduranceMin + " dk (transit) / " + lowAltEnduranceMin + " dk (9.000 ft alçak · eşik ≥60 dk)"
-      : "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt) = " + enduranceMin + " dk  (Eşik ≥60 dk, Hedef 120 dk)";
+    const endurLine = fuelInfeasible
+      ? "UYGULANAMAZ: Kullanılabilir yakıt " + Math.round(availableFuelKg) + " kg (≤0) — MTOW boş gövde (" + emptyMassKg + " kg) + yük (" + totalCarriedMassKg + " kg) toplamını karşılamıyor!"
+      : (lowAltEnduranceMin !== null
+          ? "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt, %5 hız payı) = " + enduranceMin + " dk (28k ft) / " + lowAltEnduranceMin + " dk (9k ft alçak · eşik ≥60 dk)"
+          : "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt, %5 hız payı) = " + enduranceMin + " dk  (Eşik ≥60 dk, Hedef 120 dk)");
 
     const losLine = lowAltLosNm !== null
-      ? "LOS Veri Bağı Ufku = ~" + losHorizonNm + " NM (28k ft) / ~" + lowAltLosNm + " NM (9k ft < 162 NM [300 km] → Röle/BLOS gerekir)"
-      : "LOS Veri Bağı Ufku = ~" + losHorizonNm + " NM  (300 km = 162 NM görev yarıçapı eşiği sağlanıyor)";
+      ? "LOS Ufku (1,23·√h): Yer–Hava ~" + losHorizonNm + " NM (28k ft) / ~" + lowAltLosNm + " NM (9k ft < 162 NM → Röle/BLOS) | Hava–Hava ~" + airToAirLosNm + " NM"
+      : "LOS Ufku (1,23·√h): Yer–Hava ~" + losHorizonNm + " NM (eşik 162 NM / 300 km) | Hava–Hava ~" + airToAirLosNm + " NM";
 
-    const iterTrace = "MTOW İterasyonu (60 dk eşiği, " + convergedIters + " adım): " + iterHistory.join(" → ") + " kg  (Yakınsayan: " + convergedMtowKg + " kg | Seçili: " + Math.round(mtowKg) + " kg)";
+    const iterTrace = "MTOW İterasyonu (60 dk, bağlayıcı " + critSpeedKt.toFixed(0) + " kt / " + critAltFt.toLocaleString("tr-TR") + " ft, " + convergedIters + " adım): " + iterHistory.join(" → ") + " kg (Seçili: " + Math.round(mtowKg) + " kg)";
 
     const envFormula = [
-      "Konfigürasyon: " + cfg.name + " | Dış Pod: " + externalPodCount + " | ISA + Sürükleme Polari (S=10 m², AR=8, CD0=0,022)",
+      "Aktif Profil: " + profileLabel + " | Konfigürasyon: " + cfg.name + " (" + externalPodCount + " dış pod)",
+      "Varsayımlar: S=10 m², AR=8, e=0,80, CD0=0,022, Δf_pod=0,03 m²/pod, CLmax=1,4, %90 sürekli itki, TSFC=0,80 1/sa, 300+300 km (380 kt/30k ft), %10 rezerv",
       "Temiz Hız V_temiz = " + fmt(cleanCruiseKt, 1) + " kt  " + propDesc + " | Pod Cezası ΔV = -" + fmt(dragPenaltyKt, 1) + " kt",
-      "Görev Noktası (" + ac.cruiseSpeedKt + " kt / " + ac.altitudeFt.toLocaleString("tr-TR") + " ft): D = " + fmt(aeroDragKn, 2) + " kN, T_avail = " + fmt(aeroThrustKn, 2) + " kN, L/D = " + fmt(aeroLD, 1) + ", T/D = " + fmt(thrustMarginRatio, 2) + " (eşik ≥1,15)",
-      "Ulaşılabilir Zarf: V_net = " + fmt(achievableSpeedKt, 1) + " kt (" + (speedDiffKt >= 0 ? "+" : "") + fmt(speedDiffKt, 1) + " kt) | Tavan = " + achievableCeilingFt.toLocaleString("tr-TR") + " ft (RC=" + climbRateFpm + " ft/dk)",
+      "Stall & İkmal Marjı: V_s = " + fmt(stallSpeedKeas, 1) + " KEAS → 275 KCAS ≈ " + fmt(refuelControlRatio, 2) + "·V_s (eşik ≥1,3·V_s)",
+      "Görev Noktası (+%5 pay = " + fmt(effectiveMissionSpeedKt, 1) + " kt): D = " + fmt(aeroDragKn, 2) + " kN, T_avail = " + fmt(aeroThrustKn, 2) + " kN, L/D = " + fmt(aeroLD, 1) + ", T/D = " + fmt(thrustMarginRatio, 2) + " (eşik ≥1,15)",
+      "Ulaşılabilir Zarf: V_net = " + speedBoundPrefix + fmt(achievableSpeedKt, 1) + " kt (" + (speedDiffKt >= 0 ? "+" : "") + fmt(speedDiffKt, 1) + " kt) | Tavan = " + ceilingBoundPrefix + achievableCeilingFt.toLocaleString("tr-TR") + " ft (RC=" + climbRateFpm + " ft/dk)",
       endurLine,
       iterTrace,
       losLine
@@ -493,12 +574,21 @@
         dragPenaltyKt: dragPenaltyKt,
         achievableSpeedKt: achievableSpeedKt,
         achievableCeilingFt: achievableCeilingFt,
+        speedBoundPrefix: speedBoundPrefix,
+        ceilingBoundPrefix: ceilingBoundPrefix,
+        missionSpeedKt: missionSpeedKt,
+        missionAltFt: missionAltFt,
+        stallSpeedKeas: stallSpeedKeas,
+        refuelControlRatio: refuelControlRatio,
+        missionMach: missionMach,
+        fuelInfeasible: fuelInfeasible,
         speedDiffKt: speedDiffKt,
         altDiffFt: altDiffFt,
         enduranceMin: enduranceMin,
         lowAltEnduranceMin: lowAltEnduranceMin,
         losHorizonNm: losHorizonNm,
         lowAltLosNm: lowAltLosNm,
+        airToAirLosNm: airToAirLosNm,
         aeroLD: aeroLD,
         thrustMarginRatio: thrustMarginRatio,
         convergedMtowKg: convergedMtowKg,
@@ -601,19 +691,22 @@
       cSaf.note = "Blanking, nulling/notching ve ofset güvenli.";
     }
 
+    const reqSpd = evalBase.envelope.missionSpeedKt;
+    const reqAlt = evalBase.envelope.missionAltFt;
+
     if (scenarioId === "sc1") {
-      // Senaryo 1: KC-135R 460 kt, 30.000 ft, uzun menzilli IADS + HVAA avcısı
-      if (speedKt < 445 || ceilingFt < 28000) {
+      // Senaryo 1: KC-135R (Blok 1: 275 KCAS / 25k ft; Blok 2: 460 kt / 30k ft) — eşikler profilden türetilir
+      if (speedKt < reqSpd - 15 || ceilingFt < reqAlt - 2000) {
         flags.lagging = true;
-        flags.ceilingShort = ceilingFt < 28000;
+        flags.ceilingShort = ceilingFt < reqAlt - 2000;
         cEnv.status = "fail";
-        cEnv.note = "Ulaşılabilir zarf " + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft (<460 kt / 30.000 ft); refakatçi KC-135R'nin gerisinde kalıyor!";
-      } else if (speedKt < 460 || ceilingFt < 30000) {
-        flags.lagging = speedKt < 460;
+        cEnv.note = "Ulaşılabilir zarf " + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft (<" + fmt(reqSpd, 0) + " kt / " + reqAlt.toLocaleString("tr-TR") + " ft); refakatçi KC-135R'nin gerisinde kalıyor!";
+      } else if (speedKt < reqSpd || ceilingFt < reqAlt || evalBase.envelope.status === "warn") {
+        flags.lagging = speedKt < reqSpd;
         cEnv.status = "warn";
-        cEnv.note = "Zarf " + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft ile sınırda.";
+        cEnv.note = "Zarf " + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft (T/D=" + fmt(evalBase.envelope.thrustMarginRatio, 2) + ") ile sınırda.";
       } else {
-        cEnv.note = fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft — KC-135R zarfı tam karşılanıyor.";
+        cEnv.note = fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft — KC-135R profili (" + fmt(reqSpd, 0) + " kt / " + reqAlt.toLocaleString("tr-TR") + " ft) tam karşılanıyor.";
       }
 
       if (!pl.es || safety.emcBlindFail) {
@@ -759,15 +852,15 @@
           : (flags.goAround ? "İniş iptali/pas geçirme ile C-130 kurtarıldı ancak tahliye ertelendi." : "Yer C-UAS ağı Link 16 verisiyle sürüyü durdurdu; C-130 güvenle indi.");
       }
     } else if (scenarioId === "sc4") {
-      // Senaryo 4: Çok Eksenli Saldırı & HOJ/ARM Füzesi (KC-135R 460 kt / 30.000 ft)
-      if (speedKt < 445 || ceilingFt < 28000) {
-        flags.lagging = speedKt < 445;
-        flags.ceilingShort = ceilingFt < 28000;
+      // Senaryo 4: Çok Eksenli Saldırı & HOJ/ARM Füzesi (KC-135R profilinden türetilen eşikler)
+      if (speedKt < reqSpd - 15 || ceilingFt < reqAlt - 2000) {
+        flags.lagging = speedKt < reqSpd - 15;
+        flags.ceilingShort = ceilingFt < reqAlt - 2000;
         cEnv.status = "fail";
         cEnv.note = "Zarf (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) iki eksenli yüksek irtifa refakati için yetersiz.";
-      } else if (speedKt < 460 || ceilingFt < 30000) {
+      } else if (speedKt < reqSpd || ceilingFt < reqAlt) {
         cEnv.status = "warn";
-        cEnv.note = "Zarf (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) 460 kt / 30.000 ft sınırında.";
+        cEnv.note = "Zarf (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) " + fmt(reqSpd, 0) + " kt / " + reqAlt.toLocaleString("tr-TR") + " ft sınırında.";
       } else {
         cEnv.note = "Yüksek irtifa çok eksenli koridor zarfı (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) uygun.";
       }

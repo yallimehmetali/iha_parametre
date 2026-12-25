@@ -535,13 +535,13 @@
           '<span class="status-badge ' + badgeClass(env.status) + '">' + escHtml(env.label) + '</span>' +
         '</div>' +
         '<div class="calc-metrics-row">' +
-          '<div class="calc-metric-box"><span>Ulaşılabilir Seyir Hızı</span><strong>' + Engine.fmt(env.achievableSpeedKt, 0) + ' kt</strong></div>' +
-          '<div class="calc-metric-box"><span>Ulaşılabilir Tavan</span><strong>' + env.achievableCeilingFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
-          '<div class="calc-metric-box"><span>Dış Pod Sürükleme Cezası</span><strong>-' + Engine.fmt(env.dragPenaltyKt, 0) + ' kt (' + env.externalPodCount + ' pod)</strong></div>' +
+          '<div class="calc-metric-box"><span>Ulaşılabilir Seyir Hızı</span><strong>' + escHtml(env.speedBoundPrefix || "") + Engine.fmt(env.achievableSpeedKt, 0) + ' kt (M ' + Engine.fmt(env.missionMach, 2) + ')</strong></div>' +
+          '<div class="calc-metric-box"><span>Ulaşılabilir Tavan</span><strong>' + escHtml(env.ceilingBoundPrefix || "") + env.achievableCeilingFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
+          '<div class="calc-metric-box"><span>Stall (V_s) &amp; Pod Sürüklemesi</span><strong>' + Engine.fmt(env.stallSpeedKeas, 1) + ' KEAS · -' + Engine.fmt(env.dragPenaltyKt, 0) + ' kt (' + env.externalPodCount + ' pod)</strong></div>' +
           '<div class="calc-metric-box"><span>Ana Uçak Farkı</span><strong>' + (env.speedDiffKt >= 0 ? "+" : "") + Engine.fmt(env.speedDiffKt, 0) + ' kt / ' + (env.altDiffFt >= 0 ? "+" : "") + env.altDiffFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
-          '<div class="calc-metric-box"><span>Refakat Süresi (' + env.availableFuelKg + ' kg yakıt)</span><strong>' + env.enduranceMin + ' dk' + (env.lowAltEnduranceMin !== null ? ' · 9k ft: ' + env.lowAltEnduranceMin + ' dk' : '') + '</strong></div>' +
+          '<div class="calc-metric-box"><span>Refakat Süresi (' + env.availableFuelKg + ' kg yakıt)</span><strong>' + (env.fuelInfeasible ? "UYGULANAMAZ (Yakıt ≤ 0)" : (env.enduranceMin + ' dk' + (env.lowAltEnduranceMin !== null ? ' · 9k ft: ' + env.lowAltEnduranceMin + ' dk' : ''))) + '</strong></div>' +
           '<div class="calc-metric-box"><span>İteratif T/D · L/D · 60 dk MTOW</span><strong>T/D ' + Engine.fmt(env.thrustMarginRatio, 2) + ' · L/D ' + Engine.fmt(env.aeroLD, 1) + ' · ' + env.convergedMtowKg + ' kg</strong></div>' +
-          '<div class="calc-metric-box"><span>LOS Veri Bağı Ufku (Eşik: 162 NM)</span><strong>~' + env.losHorizonNm + ' NM' + (env.lowAltLosNm !== null ? ' · 9k ft: ~' + env.lowAltLosNm + ' NM (BLOS)' : '') + '</strong></div>' +
+          '<div class="calc-metric-box"><span>LOS Ufku (1,23·√h · Eşik: 162 NM)</span><strong>~' + env.losHorizonNm + ' NM' + (env.lowAltLosNm !== null ? ' · 9k ft: ~' + env.lowAltLosNm + ' NM (BLOS)' : '') + '</strong></div>' +
         '</div>' +
         '<details class="formula-details"><summary>Formül ve Sayısal Açılım</summary><div class="formula-body">' + escHtml(env.formula) + '</div></details>' +
       '</div>' +
@@ -1299,31 +1299,85 @@
     reader.onload = function (ev) {
       try {
         const parsed = JSON.parse(String(ev.target.result));
-        const d = parsed.design || parsed;
-        if (!d || !d.aircraft || !d.config || !d.payloads) {
+        const d = parsed && typeof parsed === "object" ? (parsed.design || parsed) : null;
+        if (!d || typeof d !== "object" || !d.payloads || typeof d.payloads !== "object") {
           throw new Error("Geçersiz tasarım dosyası biçimi.");
         }
-        Object.keys(state).forEach(function (k) {
-          if (k === "payloads" && d.payloads) {
-            state.payloads = Object.assign({}, state.payloads, d.payloads);
-          } else if (d[k] !== undefined) {
-            state[k] = d[k];
+
+        const validAircraft = ["kc135r", "a400m", "c130"];
+        const validConfigs = ["blok1b", "blok2a", "confc"];
+        const validProto = ["full", "p1", "p2"];
+        if (validAircraft.indexOf(d.aircraft) === -1) throw new Error("Geçersiz ana uçak değeri: " + String(d.aircraft));
+        if (validConfigs.indexOf(d.config) === -1) throw new Error("Geçersiz konfigürasyon değeri: " + String(d.config));
+        if (d.protoMode !== undefined && validProto.indexOf(d.protoMode) === -1) throw new Error("Geçersiz prototip modu: " + String(d.protoMode));
+
+        const numRanges = {
+          mtow: [1.5, 2.6],
+          thrust: [8.0, 12.0],
+          genPower: [2.0, 5.0],
+          altDerate: [15, 35],
+          payloadCap: [90, 200],
+          coolCap: [1.5, 5.0],
+          eaBeams: [1, 4],
+          formation: [1, 2],
+          fwdOffset: [-5, 40],
+          latOffset: [0, 20],
+          altOffset: [-3000, 5000]
+        };
+
+        const candidate = Object.assign({}, state, { payloads: Object.assign({}, state.payloads) });
+        candidate.aircraft = d.aircraft;
+        candidate.config = d.config;
+        if (d.protoMode !== undefined) candidate.protoMode = d.protoMode;
+        candidate.presetId = "";
+
+        Object.keys(numRanges).forEach(function (k) {
+          if (d[k] !== undefined) {
+            if (typeof d[k] !== "number" || !Number.isFinite(d[k])) {
+              throw new Error("'" + k + "' alanı geçerli bir sayı olmalıdır (alınan: " + JSON.stringify(d[k]) + ").");
+            }
+            const rng = numRanges[k];
+            if (d[k] < rng[0] || d[k] > rng[1]) {
+              throw new Error("'" + k + "' alanı [" + rng[0] + " – " + rng[1] + "] aralığı dışında (" + d[k] + ").");
+            }
+            candidate[k] = d[k];
           }
         });
-        if (parsed.simOptions) {
-          if (parsed.simOptions.sc3Mode) simState.sc3Mode = parsed.simOptions.sc3Mode;
+
+        ["decoy", "eaNulling", "microDoppler", "insZero", "blanking"].forEach(function (bk) {
+          if (d[bk] !== undefined) {
+            if (typeof d[bk] !== "boolean") throw new Error("'" + bk + "' alanı boolean (true/false) olmalıdır.");
+            candidate[bk] = d[bk];
+          }
+        });
+
+        Object.keys(state.payloads).forEach(function (pk) {
+          if (d.payloads[pk] !== undefined) {
+            if (typeof d.payloads[pk] !== "boolean") throw new Error("'payloads." + pk + "' alanı boolean olmalıdır.");
+            candidate.payloads[pk] = d.payloads[pk];
+          }
+        });
+
+        // Tüm doğrulamalar geçti — şimdi canlı state'e atomik olarak uygula
+        Object.keys(candidate).forEach(function (k) {
+          state[k] = k === "payloads" ? Object.assign({}, candidate.payloads) : candidate[k];
+        });
+        if (parsed.simOptions && typeof parsed.simOptions === "object") {
+          if (parsed.simOptions.sc3Mode === "3a" || parsed.simOptions.sc3Mode === "3b") simState.sc3Mode = parsed.simOptions.sc3Mode;
           if (typeof parsed.simOptions.groundCuas === "boolean") simState.groundCuas = parsed.simOptions.groundCuas;
         }
-        if (parsed.budgetLevers) {
-          Object.assign(uiState.budgetLevers, parsed.budgetLevers);
+        if (parsed.budgetLevers && typeof parsed.budgetLevers === "object") {
+          ["k1", "k2", "k4", "blok2"].forEach(function (lk) {
+            if (typeof parsed.budgetLevers[lk] === "boolean") uiState.budgetLevers[lk] = parsed.budgetLevers[lk];
+          });
         }
         syncStudioInputsFromState();
         renderBudget();
         renderScenarioOptionsBar();
         onStateChanged();
-        showToast("Tasarım JSON dosyasından başarıyla yüklendi.");
+        showToast("Tasarım JSON dosyasından başarıyla doğrulandı ve yüklendi.");
       } catch (err) {
-        showToast("JSON içe aktarma hatası: " + err.message);
+        showToast("JSON içe aktarma reddedildi: " + err.message);
       }
     };
     reader.readAsText(file);
