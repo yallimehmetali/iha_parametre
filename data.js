@@ -179,10 +179,10 @@
         baseSpeedFactor: 0.56,
         podDragPenaltyKtPerPod: 10,
         maxCeilingBaseFt: 28000,
-        summary: "Pervaneli/turboprop sınıfı mevcut İHA gövdesine harici pod entegrasyonu. 460 kt tanker transitine yetişemez; yalnızca alçak hız/nakliye kıyaslaması ve kısa vadeli yedek konsepttir.",
+        summary: "Pervaneli/turboprop sınıfı mevcut İHA gövdesine harici pod entegrasyonu. Blok 1 (398 kt) ve Blok 2 (460 kt) jet refakat zarflarına yetişemez; yalnızca alçak hız/nakliye kıyaslaması ve kısa vadeli yedek konsepttir.",
         envelopeText: "Pervaneli/turboprop sınıfı · ~220–265 kt / ≤28.000 ft",
         payloadArch: "Mevcut pilonlara harici ES veya EA podu entegrasyonu",
-        dragAndTurnaround: "Yüksek göreceli sürükleme · 460 kt KC-135R zarfına yetişemez",
+        dragAndTurnaround: "Yüksek göreceli sürükleme · Jet refakat zarfına yetişemez",
         rolePriority: "Kısa vadeli yedek / hız kısıtı kıyaslama referansı"
       },
       confd: {

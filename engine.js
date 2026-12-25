@@ -176,9 +176,11 @@
     const missionAtm = isaAt(missionAltFt);
     const missionMach = (missionSpeedKt * 0.514444) / missionAtm.a;
 
-    // Stall hızı (KEAS) ve 275 KCAS ikmal penceresi kontrol marjı
+    // Stall hızı (KEAS) ve 275 KCAS (25.000 ft'te sıkıştırılabilir ~266,2 KEAS) ikmal kontrol marjı
     const stallSpeedKeas = Math.sqrt((2 * mtowKg * G) / (RHO0 * S_WING * CL_MAX)) / 0.514444;
-    const refuelControlRatio = 275 / Math.max(1, stallSpeedKeas);
+    const refuelConv = kcasToTas(275, 25000);
+    const refuelEasKt = refuelConv.tasKt * Math.sqrt(isaAt(25000).sigma);
+    const refuelControlRatio = refuelEasKt / Math.max(1, stallSpeedKeas);
 
     let cleanCruiseKt = 0;
     let dragPenaltyKt = 0;
@@ -186,6 +188,7 @@
     let achievableCeilingFt = 0;
     let speedBoundPrefix = "";
     let ceilingBoundPrefix = "";
+    let ceilingRefKt = 400;
     let aeroDragKn = 0;
     let aeroThrustKn = 0;
     let aeroLD = 0;
@@ -197,6 +200,7 @@
       dragPenaltyKt = externalPodCount * podPenalty;
       achievableSpeedKt = clamp(cleanCruiseKt - dragPenaltyKt, 175, 275);
       achievableCeilingFt = Math.round(clamp(27500 - externalPodCount * 800 - (state.mtow - 1.5) * 1800, 20000, 28500));
+      ceilingRefKt = Math.round(achievableSpeedKt);
       const dRef = calcDrag(mtowKg, effectiveMissionSpeedKt, Math.min(missionAltFt, achievableCeilingFt), externalPodCount, false);
       aeroDragKn = dRef.D / 1000;
       thrustMarginRatio = clamp((achievableSpeedKt / Math.max(1, effectiveMissionSpeedKt)), 0.45, 0.90);
@@ -229,6 +233,7 @@
 
       const C_LO = 22000, C_HI = 46000;
       const ceilTestKt = Math.min(400, achievableSpeedKt);
+      ceilingRefKt = Math.round(ceilTestKt);
       function rcAt(altFt) {
         const d = calcDrag(mtowKg, ceilTestKt, altFt, externalPodCount, isCleanNose).D;
         const t = calcJetThrustN(state.thrust, ceilTestKt, altFt);
@@ -341,23 +346,29 @@
 
     const endurLine = fuelInfeasible
       ? "UYGULANAMAZ: Kullanılabilir yakıt " + Math.round(availableFuelKg) + " kg (≤0) — MTOW boş gövde (" + emptyMassKg + " kg) + yük (" + totalCarriedMassKg + " kg) toplamını karşılamıyor!"
-      : (lowAltEnduranceMin !== null
-          ? "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt, %5 hız payı) = " + enduranceMin + " dk (28k ft) / " + lowAltEnduranceMin + " dk (9k ft alçak · eşik ≥" + M_CFG.enduranceThresholdMin + " dk)"
-          : "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt, %5 hız payı) = " + enduranceMin + " dk  (Eşik ≥" + M_CFG.enduranceThresholdMin + " dk, Hedef 120 dk)");
+      : (cfg.id === "confc"
+          ? "Tahmini Turboprop Refakat Süresi (Referans; jet Breguet hesabı uygulanmaz) = ~" + enduranceMin + " dk"
+          : (lowAltEnduranceMin !== null
+              ? "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt, %5 hız payı) = " + enduranceMin + " dk (28k ft) / " + lowAltEnduranceMin + " dk (9k ft alçak · eşik ≥" + M_CFG.enduranceThresholdMin + " dk)"
+              : "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt, %5 hız payı) = " + enduranceMin + " dk  (Eşik ≥" + M_CFG.enduranceThresholdMin + " dk, Hedef 120 dk)"));
 
     const losLine = lowAltLosNm !== null
       ? "LOS Ufku (" + fmt(M_CFG.losFactor, 2) + "·√h): Yer–Hava ~" + losHorizonNm + " NM (28k ft) / ~" + lowAltLosNm + " NM (9k ft < " + M_CFG.losThresholdNm + " NM → Röle/BLOS) | Hava–Hava ~" + airToAirLosNm + " NM"
       : "LOS Ufku (" + fmt(M_CFG.losFactor, 2) + "·√h): Yer–Hava ~" + losHorizonNm + " NM (eşik " + M_CFG.losThresholdNm + " NM / " + M_CFG.transitDistKm + " km) | Hava–Hava ~" + airToAirLosNm + " NM";
 
-    const iterTrace = "MTOW İterasyonu (" + M_CFG.enduranceThresholdMin + " dk, bağlayıcı " + critSpeedKt.toFixed(0) + " kt / " + critAltFt.toLocaleString("tr-TR") + " ft, " + convergedIters + " adım): " + iterHistory.join(" → ") + " kg (Seçili: " + Math.round(mtowKg) + " kg)";
+    const iterTrace = cfg.id === "confc"
+      ? "MTOW İterasyonu: Turboprop/pervaneli sınıf için jet iterasyonu uygulanmaz (Referans tahmini)."
+      : "MTOW İterasyonu (" + M_CFG.enduranceThresholdMin + " dk, bağlayıcı " + critSpeedKt.toFixed(0) + " kt / " + critAltFt.toLocaleString("tr-TR") + " ft, " + convergedIters + " adım): " + iterHistory.join(" → ") + " kg (Seçili: " + Math.round(mtowKg) + " kg)";
 
     const envFormula = [
       "Aktif Profil: " + profileLabel + " | Konfigürasyon: " + cfg.name + " (" + externalPodCount + " dış pod)",
       "Model Sabitleri (DATA.model): S=" + fmt(S_WING, 0) + " m², AR=" + AR_WING + ", e=" + fmt(OSWALD_E, 2) + ", CD0=" + fmt(M_CFG.cd0Clean, 3) + ", Δf_pod=0,03 m²/pod, CLmax=" + fmt(CL_MAX, 1) + ", %" + Math.round(M_CFG.contThrustRatio * 100) + " sürekli itki, TSFC=" + fmt(M_CFG.tsfcPerHour, 2) + " 1/sa, " + M_CFG.transitDistKm + "+" + M_CFG.transitDistKm + " km (" + M_CFG.transitSpeedKt + " kt/" + (M_CFG.transitAltFt / 1000) + "k ft), %" + Math.round(M_CFG.fuelReserveRatio * 100) + " rezerv",
       "Temiz Hız V_temiz = " + fmt(cleanCruiseKt, 1) + " kt  " + propDesc + " | Pod Cezası ΔV = -" + fmt(dragPenaltyKt, 1) + " kt",
-      "Stall & İkmal Marjı: V_s = " + fmt(stallSpeedKeas, 1) + " KEAS → 275 KCAS ≈ " + fmt(refuelControlRatio, 2) + "·V_s (eşik ≥1,3·V_s)",
-      "Görev Noktası (+%5 pay = " + fmt(effectiveMissionSpeedKt, 1) + " kt): D = " + fmt(aeroDragKn, 2) + " kN, T_avail = " + fmt(aeroThrustKn, 2) + " kN, L/D = " + fmt(aeroLD, 1) + ", T/D = " + fmt(thrustMarginRatio, 2) + " (eşik ≥" + fmt(M_CFG.tdThreshold, 2) + ")",
-      "Ulaşılabilir Zarf: V_net = " + speedBoundPrefix + fmt(achievableSpeedKt, 1) + " kt (M " + fmt(achievableMach, 2) + ", " + (speedDiffKt >= 0 ? "+" : "") + fmt(speedDiffKt, 1) + " kt) | Tavan = " + ceilingBoundPrefix + achievableCeilingFt.toLocaleString("tr-TR") + " ft (RC=" + climbRateFpm + " ft/dk)",
+      "Stall & İkmal Marjı: V_s = " + fmt(stallSpeedKeas, 1) + " KEAS → 275 KCAS (" + fmt(refuelEasKt, 1) + " KEAS) ≈ " + fmt(refuelControlRatio, 2) + "·V_s (eşik ≥1,3·V_s)",
+      cfg.id === "confc"
+        ? "Görev Noktası (Tahmini · Turboprop): Jet T/D hesabı uygulanmaz; hız açığı nedeniyle jet tanker/nakliye zarfına yetişemez."
+        : "Görev Noktası (+%5 pay = " + fmt(effectiveMissionSpeedKt, 1) + " kt): D = " + fmt(aeroDragKn, 2) + " kN, T_avail = " + fmt(aeroThrustKn, 2) + " kN, L/D = " + fmt(aeroLD, 1) + ", T/D = " + fmt(thrustMarginRatio, 2) + " (eşik ≥" + fmt(M_CFG.tdThreshold, 2) + ")",
+      "Ulaşılabilir Zarf: V_net = " + speedBoundPrefix + fmt(achievableSpeedKt, 1) + " kt (M " + fmt(achievableMach, 2) + ", " + (speedDiffKt >= 0 ? "+" : "") + fmt(speedDiffKt, 1) + " kt) | Tavan (@ " + ceilingRefKt + " kt, ≥300 ft/dk) = " + ceilingBoundPrefix + achievableCeilingFt.toLocaleString("tr-TR") + " ft (Görev RC=" + climbRateFpm + " ft/dk)",
       endurLine,
       iterTrace,
       losLine
@@ -572,9 +583,12 @@
         achievableCeilingFt: achievableCeilingFt,
         speedBoundPrefix: speedBoundPrefix,
         ceilingBoundPrefix: ceilingBoundPrefix,
+        ceilingRefKt: ceilingRefKt,
+        isEstimated: cfg.id === "confc",
         missionSpeedKt: missionSpeedKt,
         missionAltFt: missionAltFt,
         stallSpeedKeas: stallSpeedKeas,
+        refuelEasKt: refuelEasKt,
         refuelControlRatio: refuelControlRatio,
         missionMach: missionMach,
         achievableMach: achievableMach,

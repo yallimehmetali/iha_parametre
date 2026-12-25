@@ -2192,6 +2192,13 @@ input[type="range"] {
     page-break-inside: auto !important;
   }
 
+  .briefing-report > .panel:nth-of-type(1) {
+    break-before: page !important;
+    page-break-before: always !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
   .kpi-card {
     break-inside: avoid !important;
     page-break-inside: avoid !important;

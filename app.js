@@ -388,7 +388,7 @@
       return '<svg viewBox="0 0 220 90"><path d="M148,37 L125,38 L85,10 L72,10 L86,38 L38,41 L24,28 L18,28 L24,45 L18,62 L24,62 L38,49 L86,52 L72,80 L85,80 L125,52 L148,53 Z" fill="var(--accent)"/><path d="M156,37 L194,45 L156,53 Z" fill="var(--ok)"/><line x1="152" y1="31" x2="152" y2="59" stroke="var(--warn)" stroke-width="2" stroke-dasharray="3,2"/><text x="110" y="87" text-anchor="middle" font-size="8.5" fill="var(--text-muted)" font-family="var(--font-mono)">Dış Podsuz &lt;30 dk Modüler Burun</text></svg>';
     }
     if (id === "confc") {
-      return '<svg viewBox="0 0 220 90"><path d="M175,45 L120,40 L108,8 L98,8 L100,40 L38,42 L26,30 L22,30 L26,45 L22,60 L26,60 L38,48 L100,50 L98,82 L108,82 L120,50 Z" fill="var(--text-muted)"/><line x1="18" y1="34" x2="18" y2="56" stroke="var(--warn)" stroke-width="2.5"/><rect x="108" y="18" width="22" height="7" rx="3" fill="var(--fail)"/><text x="110" y="87" text-anchor="middle" font-size="8.5" fill="var(--text-muted)" font-family="var(--font-mono)">Pervaneli/Turboprop (460 kt Yetişemez)</text></svg>';
+      return '<svg viewBox="0 0 220 90"><path d="M175,45 L120,40 L108,8 L98,8 L100,40 L38,42 L26,30 L22,30 L26,45 L22,60 L26,60 L38,48 L100,50 L98,82 L108,82 L120,50 Z" fill="var(--text-muted)"/><line x1="18" y1="34" x2="18" y2="56" stroke="var(--warn)" stroke-width="2.5"/><rect x="108" y="18" width="22" height="7" rx="3" fill="var(--fail)"/><text x="110" y="87" text-anchor="middle" font-size="8.5" fill="var(--text-muted)" font-family="var(--font-mono)">Pervaneli/Turboprop (Jet Zarfına Yetişemez)</text></svg>';
     }
     return '<svg viewBox="0 0 220 90"><path d="M180,45 L130,39 L98,24 L90,24 L102,40 L48,42 L34,34 L30,45 L34,56 L48,48 L102,50 L90,66 L98,66 L130,51 Z" fill="var(--warn)"/><circle cx="155" cy="45" r="14" fill="none" stroke="var(--warn)" stroke-dasharray="3,3"/><text x="110" y="87" text-anchor="middle" font-size="8.5" fill="var(--text-muted)" font-family="var(--font-mono)">Harcanabilir RF Yemi (Silahsız)</text></svg>';
   }
@@ -527,20 +527,38 @@
     const pBarPct = Math.max(0, Math.min(100, sw.netGenPowerKw > 0 ? (sw.activePowerKw / sw.netGenPowerKw) * 100 : 100));
     const cBarPct = Math.max(0, Math.min(100, sw.netCoolCapKw > 0 ? (sw.activePowerKw / sw.netCoolCapKw) * 100 : 100));
 
+    const isEst = Boolean(env.isEstimated);
+    const speedMetricVal = isEst
+      ? "~" + Engine.fmt(env.achievableSpeedKt, 0) + " kt (Tahmini · M " + Engine.fmt(env.achievableMach, 2) + ")"
+      : escHtml(env.speedBoundPrefix || "") + Engine.fmt(env.achievableSpeedKt, 0) + " kt (M " + Engine.fmt(env.achievableMach, 2) + ")";
+    const ceilingMetricLabel = isEst
+      ? "Tahmini Tavan (Turboprop)"
+      : "Ulaşılabilir Tavan (@ " + env.ceilingRefKt + " kt, ≥300 ft/dk)";
+    const ceilingMetricVal = (isEst ? "~" : escHtml(env.ceilingBoundPrefix || "")) + env.achievableCeilingFt.toLocaleString("tr-TR") + " ft" + (isEst ? " (Tahmini)" : "");
+    const enduranceMetricVal = env.fuelInfeasible
+      ? "UYGULANAMAZ (Yakıt ≤ 0)"
+      : (isEst
+          ? "~" + env.enduranceMin + " dk (Tahmini · Referans)"
+          : env.enduranceMin + " dk" + (env.lowAltEnduranceMin !== null ? " · 9k ft: " + env.lowAltEnduranceMin + " dk" : ""));
+    const tdMetricLabel = isEst ? "İteratif T/D · L/D · 60 dk MTOW" : "İteratif T/D · L/D · 60 dk MTOW";
+    const tdMetricVal = isEst
+      ? "Jet hesabı uygulanmaz (Tahmini · L/D " + Engine.fmt(env.aeroLD, 1) + ")"
+      : "T/D " + Engine.fmt(env.thrustMarginRatio, 2) + " · L/D " + Engine.fmt(env.aeroLD, 1) + " · " + env.convergedMtowKg + " kg";
+
     $("calc-cards-container").innerHTML =
       // Kart 1: Uçuş Zarfı & Sürükleme
       '<div class="calc-card">' +
         '<div class="calc-card-head">' +
-          '<h3>1. Uçuş Zarfı &amp; Dış Pod Sürükleme Uyumu</h3>' +
+          '<h3>1. Uçuş Zarfı &amp; Dış Pod Sürükleme Uyumu' + (isEst ? ' (Tahmini Referans)' : '') + '</h3>' +
           '<span class="status-badge ' + badgeClass(env.status) + '">' + escHtml(env.label) + '</span>' +
         '</div>' +
         '<div class="calc-metrics-row">' +
-          '<div class="calc-metric-box"><span>Ulaşılabilir Seyir Hızı</span><strong>' + escHtml(env.speedBoundPrefix || "") + Engine.fmt(env.achievableSpeedKt, 0) + ' kt (M ' + Engine.fmt(env.achievableMach, 2) + ')</strong></div>' +
-          '<div class="calc-metric-box"><span>Ulaşılabilir Tavan</span><strong>' + escHtml(env.ceilingBoundPrefix || "") + env.achievableCeilingFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
+          '<div class="calc-metric-box"><span>' + (isEst ? 'Tahmini Seyir Hızı' : 'Ulaşılabilir Seyir Hızı') + '</span><strong>' + speedMetricVal + '</strong></div>' +
+          '<div class="calc-metric-box"><span>' + ceilingMetricLabel + '</span><strong>' + ceilingMetricVal + '</strong></div>' +
           '<div class="calc-metric-box"><span>Stall (V_s) &amp; Pod Sürüklemesi</span><strong>' + Engine.fmt(env.stallSpeedKeas, 1) + ' KEAS · -' + Engine.fmt(env.dragPenaltyKt, 0) + ' kt (' + env.externalPodCount + ' pod)</strong></div>' +
           '<div class="calc-metric-box"><span>Ana Uçak Farkı</span><strong>' + (env.speedDiffKt >= 0 ? "+" : "") + Engine.fmt(env.speedDiffKt, 0) + ' kt / ' + (env.altDiffFt >= 0 ? "+" : "") + env.altDiffFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
-          '<div class="calc-metric-box"><span>Refakat Süresi (' + env.availableFuelKg + ' kg yakıt)</span><strong>' + (env.fuelInfeasible ? "UYGULANAMAZ (Yakıt ≤ 0)" : (env.enduranceMin + ' dk' + (env.lowAltEnduranceMin !== null ? ' · 9k ft: ' + env.lowAltEnduranceMin + ' dk' : ''))) + '</strong></div>' +
-          '<div class="calc-metric-box"><span>İteratif T/D · L/D · 60 dk MTOW</span><strong>T/D ' + Engine.fmt(env.thrustMarginRatio, 2) + ' · L/D ' + Engine.fmt(env.aeroLD, 1) + ' · ' + env.convergedMtowKg + ' kg</strong></div>' +
+          '<div class="calc-metric-box"><span>Refakat Süresi (' + env.availableFuelKg + ' kg yakıt)</span><strong>' + enduranceMetricVal + '</strong></div>' +
+          '<div class="calc-metric-box"><span>' + tdMetricLabel + '</span><strong>' + tdMetricVal + '</strong></div>' +
           '<div class="calc-metric-box"><span>LOS Ufku (1,23·√h · Eşik: 162 NM)</span><strong>~' + env.losHorizonNm + ' NM' + (env.lowAltLosNm !== null ? ' · 9k ft: ~' + env.lowAltLosNm + ' NM (BLOS)' : '') + '</strong></div>' +
         '</div>' +
         '<details class="formula-details"><summary>Formül ve Sayısal Açılım</summary><div class="formula-body">' + escHtml(env.formula) + '</div></details>' +
@@ -1219,9 +1237,19 @@
           '<div class="table-wrap mt-12"><table class="data-table">' +
             '<tbody>' +
               '<tr><td>MTOW / Turbofan İtki</td><td class="num-col">' + Engine.fmt(state.mtow, 2) + ' ton / ' + Engine.fmt(state.thrust, 1) + ' kN</td></tr>' +
-              '<tr><td>Ulaşılabilir Seyir Hızı / Tavan</td><td class="num-col">' + Engine.fmt(evalRes.envelope.achievableSpeedKt, 0) + ' kt / ' + evalRes.envelope.achievableCeilingFt.toLocaleString("tr-TR") + ' ft</td></tr>' +
+              '<tr><td>' + (evalRes.envelope.isEstimated ? 'Tahmini Seyir Hızı / Tavan (Turboprop)' : 'Ulaşılabilir Seyir Hızı / Tavan (@ ' + evalRes.envelope.ceilingRefKt + ' kt)') + '</td><td class="num-col">' +
+                (evalRes.envelope.isEstimated
+                  ? '~' + Engine.fmt(evalRes.envelope.achievableSpeedKt, 0) + ' kt / ~' + evalRes.envelope.achievableCeilingFt.toLocaleString("tr-TR") + ' ft (Tahmini)'
+                  : escHtml(evalRes.envelope.speedBoundPrefix || "") + Engine.fmt(evalRes.envelope.achievableSpeedKt, 0) + ' kt (M ' + Engine.fmt(evalRes.envelope.achievableMach, 2) + ') / ' + escHtml(evalRes.envelope.ceilingBoundPrefix || "") + evalRes.envelope.achievableCeilingFt.toLocaleString("tr-TR") + ' ft') +
+              '</td></tr>' +
               '<tr><td>Dış Pod Sürükleme Cezası</td><td class="num-col">-' + Engine.fmt(evalRes.envelope.dragPenaltyKt, 0) + ' kt (' + evalRes.envelope.externalPodCount + ' pod)</td></tr>' +
-              '<tr><td>Refakat Süresi / LOS Ufku (Eşik: 60 dk / 162 NM)</td><td class="num-col">' + evalRes.envelope.enduranceMin + ' dk / ~' + evalRes.envelope.losHorizonNm + ' NM' + (evalRes.envelope.lowAltLosNm !== null ? ' (9k ft: ' + evalRes.envelope.lowAltEnduranceMin + ' dk / ~' + evalRes.envelope.lowAltLosNm + ' NM BLOS)' : '') + '</td></tr>' +
+              '<tr><td>Refakat Süresi / LOS Ufku (Eşik: 60 dk / 162 NM)</td><td class="num-col">' +
+                (evalRes.envelope.fuelInfeasible
+                  ? 'UYGULANAMAZ (Yakıt ≤ 0)'
+                  : (evalRes.envelope.isEstimated ? '~' + evalRes.envelope.enduranceMin + ' dk (Tahmini)' : evalRes.envelope.enduranceMin + ' dk')) +
+                ' / ~' + evalRes.envelope.losHorizonNm + ' NM' +
+                (!evalRes.envelope.fuelInfeasible && !evalRes.envelope.isEstimated && evalRes.envelope.lowAltLosNm !== null ? ' (9k ft: ' + evalRes.envelope.lowAltEnduranceMin + ' dk / ~' + evalRes.envelope.lowAltLosNm + ' NM BLOS)' : '') +
+              '</td></tr>' +
               '<tr><td>Toplam Kütle (+Balast) / Ağırlık Marjı</td><td class="num-col">' + evalRes.swapc.totalCarriedMassKg + ' kg / %' + Engine.fmt(evalRes.swapc.weightMarginPct, 1) + '</td></tr>' +
               '<tr><td>R05 İrtifa Düşüşü (%' + state.altDerate + ') Sonrası Güç Marjı</td><td class="num-col">%' + Engine.fmt(evalRes.swapc.powerMarginPct, 1) + ' (' + Engine.fmt(evalRes.swapc.activePowerKw, 2) + '/' + Engine.fmt(evalRes.swapc.netGenPowerKw, 2) + ' kW)</td></tr>' +
               '<tr><td>R05 Sonrası Termal Soğutma Marjı</td><td class="num-col">%' + Engine.fmt(evalRes.swapc.coolMarginPct, 1) + '</td></tr>' +
@@ -1266,11 +1294,18 @@
       '</article>';
   }
 
+  let toastTimer = null;
   function showToast(msg) {
     const t = $("report-toast");
     t.textContent = msg;
     t.hidden = false;
-    setTimeout(function () { t.hidden = true; }, 4000);
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+    toastTimer = setTimeout(function () {
+      t.hidden = true;
+      toastTimer = null;
+    }, 4000);
   }
 
   function exportDesignJSON() {
@@ -1324,6 +1359,7 @@
           latOffset: [0, 20],
           altOffset: [-3000, 5000]
         };
+        const intKeys = ["altDerate", "payloadCap", "eaBeams", "formation", "fwdOffset", "latOffset", "altOffset"];
 
         const candidate = Object.assign({}, state, { payloads: Object.assign({}, state.payloads) });
         candidate.aircraft = d.aircraft;
@@ -1335,6 +1371,9 @@
           if (d[k] !== undefined) {
             if (typeof d[k] !== "number" || !Number.isFinite(d[k])) {
               throw new Error("'" + k + "' alanı geçerli bir sayı olmalıdır (alınan: " + JSON.stringify(d[k]) + ").");
+            }
+            if (intKeys.indexOf(k) !== -1 && !Number.isInteger(d[k])) {
+              throw new Error("'" + k + "' alanı tam sayı olmalıdır (alınan: " + d[k] + ").");
             }
             const rng = numRanges[k];
             if (d[k] < rng[0] || d[k] > rng[1]) {
