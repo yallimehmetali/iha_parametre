@@ -336,37 +336,117 @@
     ctx.restore();
   }
 
-  function drawMissile(ctx, sx, sy, ex, ey, t, color, label) {
-    const mx = sx + (ex - sx) * t;
-    const my = sy + (ey - sy) * t;
+  /**
+   * Gerçekçi füze angajmanı: yaklaşma (0..0.70) → sonuç (0.70..1.0)
+   * outcome: "deflected" (çaff/flare/blinking ile saptırıldı) | "hit" (isabet/vuruş)
+   */
+  function drawMissileEngagement(ctx, sx, sy, ex, ey, normT, pal, label, outcome, outcomeLabel) {
+    const t = Math.max(0, Math.min(1, normT));
+    const pivotT = 0.70;
+    const pivotX = sx + (ex - sx) * pivotT;
+    const pivotY = sy + (ey - sy) * pivotT;
+    const baseAng = Math.atan2(ey - sy, ex - sx);
+
     ctx.save();
-    // Füze duman izi
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.55;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(mx, my);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
+    if (t <= pivotT || outcome === "hit") {
+      // Yaklaşma veya isabet yörüngesi
+      const mx = sx + (ex - sx) * t;
+      const my = sy + (ey - sy) * t;
 
-    // Parlak füze başlığı
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(mx, my, 1.8, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.strokeStyle = pal.threat;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
 
-    if (label) {
-      ctx.font = "700 9px ui-monospace, Consolas, monospace";
-      ctx.fillStyle = color;
-      ctx.textAlign = "center";
-      ctx.fillText(label, mx, my - 9);
+      if (outcome === "hit" && t >= 0.96) {
+        // Çarpışma / İsabet şok dalgası
+        const pulse = 14 + Math.sin(t * 20) * 4;
+        ctx.fillStyle = "rgba(239, 68, 68, 0.32)";
+        ctx.beginPath();
+        ctx.arc(ex, ey, pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = pal.fail;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(ex, ey, pulse + 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = pal.flare;
+        ctx.beginPath();
+        ctx.arc(ex, ey, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        drawBadge(ctx, ex, ey - 26, outcomeLabel || "VURUŞ / İSABET ✕", pal.fail, "#ffffff");
+      } else {
+        ctx.fillStyle = pal.threat;
+        ctx.beginPath();
+        ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        if (label) {
+          ctx.font = "700 9px ui-monospace, Consolas, monospace";
+          ctx.fillStyle = pal.threat;
+          ctx.textAlign = "center";
+          ctx.fillText(label, mx, my - 9);
+        }
+      }
+    } else {
+      // Saptırıldı / Engellendi (0.70..1.0): füze hedefi ıskalayıp yana sapar ve havada etkisiz kalır
+      const dt = (t - pivotT) / (1 - pivotT); // 0..1
+      const veerAng = baseAng + 0.95; // Belirgin yön sapması (flare/çaff bulutuna doğru)
+      const veerDist = dt * 68;
+      const mx = pivotX + Math.cos(veerAng) * veerDist;
+      const my = pivotY + Math.sin(veerAng) * veerDist;
+
+      // İlk yaklaşma izi (soluk)
+      ctx.strokeStyle = pal.threat;
+      ctx.globalAlpha = 0.30;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(pivotX, pivotY);
+      ctx.stroke();
+
+      // Sapma izi (kehribar/yeşil)
+      ctx.strokeStyle = pal.ok;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY);
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+
+      if (dt < 0.82) {
+        // Sapan füze başlığı
+        ctx.fillStyle = pal.warn;
+        ctx.beginPath();
+        ctx.arc(mx, my, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Havada kendini imha / etkisizleşme halkası
+        ctx.strokeStyle = pal.ok;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(mx, my, 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(mx - 5, my - 5);
+        ctx.lineTo(mx + 5, my + 5);
+        ctx.moveTo(mx + 5, my - 5);
+        ctx.lineTo(mx - 5, my + 5);
+        ctx.stroke();
+      }
+      drawBadge(ctx, mx, my + 16, outcomeLabel || "SAPTI / ETKİSİZ ✓", pal.ok, "#ffffff");
     }
     ctx.restore();
   }
@@ -548,12 +628,32 @@
       ctx.textAlign = "center";
       ctx.fillText("HVAA Avcısı (IRST+ESM / Pitbull)", hvaaX - 18, hvaaY + 20);
 
-      if (p > 0.55) {
-        const mT = Math.min(0.84, ((p - 0.55) / 0.45) * 0.96);
-        drawMissile(ctx, hvaaX, hvaaY, mainX, mainY, mT, pal.threat, "PITBULL");
-        if (mT > 0.48) {
+      if (p > 0.50) {
+        const mT = Math.min(1, (p - 0.50) / 0.44);
+        // Ana uçak öz koruma (RWR/çaff-flare) her zaman ana uçakta kalır; ancak refakatçi EA+hız tamamen başarısızsa kilit baskısı ağırlaşır
+        const pitbullOutcome = (flags.lagging && !pl.ea) ? "hit" : "deflected";
+        if (mT > 0.42 && pitbullOutcome === "deflected") {
           drawCountermeasureBurst(ctx, mainX, mainY, p, pal);
-          topAlerts.push({ text: "PITBULL SAFHASI — ANA UÇAK RWR + ÇAFF/FLARE (<1 sn) DEVREDE", bg: pal.ok });
+        }
+        drawMissileEngagement(
+          ctx,
+          hvaaX,
+          hvaaY,
+          mainX,
+          mainY,
+          mT,
+          pal,
+          "PITBULL",
+          pitbullOutcome,
+          pitbullOutcome === "hit" ? "AĞIR KİLİT / İSABET RİSKİ ✕" : "ÇAFF/FLARE İLE SAPTI ✓"
+        );
+        if (mT > 0.45) {
+          topAlerts.push({
+            text: pitbullOutcome === "hit"
+              ? "REFAKATÇİ GERİDE & EA KAPALI — PITBULL FÜZESİ ANA UÇAĞA ULAŞTI!"
+              : "PITBULL SAFHASI — ANA UÇAK RWR + ÇAFF/FLARE (<1 sn) FÜZEYİ SAPTIRDI ✓",
+            bg: pitbullOutcome === "hit" ? pal.fail : pal.ok
+          });
         }
       }
 
@@ -605,11 +705,24 @@
       ctx.textAlign = "center";
       ctx.fillText("MANPADS (IIR) + Optik SACLOS", ambX, ambY + 17);
 
-      if (p > 0.60) {
-        const mT = Math.min(0.76, (p - 0.60) / 0.26);
-        drawMissile(ctx, ambX, ambY, mainX, mainY, mT, pal.threat, "MANPADS (3–8 sn)");
-        drawCountermeasureBurst(ctx, mainX, mainY, p, pal);
-        topAlerts.push({ text: "ANA UÇAK ÖZ KORUMA: MAWS + DIRCM + FLARE (<1 sn) · SACLOS İÇİN ROTA DEĞİŞTİ", bg: pal.ok });
+      if (p > 0.56) {
+        const mT = Math.min(1, (p - 0.56) / 0.36);
+        if (mT > 0.35) {
+          drawCountermeasureBurst(ctx, mainX, mainY, p, pal);
+        }
+        drawMissileEngagement(
+          ctx,
+          ambX,
+          ambY,
+          mainX,
+          mainY,
+          mT,
+          pal,
+          "MANPADS (3–8 sn)",
+          "deflected",
+          "DIRCM + FLARE İLE SAPTI ✓"
+        );
+        topAlerts.push({ text: "ANA UÇAK ÖZ KORUMA: MAWS + DIRCM + FLARE (<1 sn) MANPADS'İ SAPTIRDI ✓", bg: pal.ok });
       }
 
       drawRadarSite(ctx, 515, 105, 88, 88 * redRatio, pal, "Transit IADS", eaLiveNow, p, H);
@@ -641,12 +754,13 @@
         [720, 195], [740, 232], [715, 268],
         [665, 315], [730, 335], [615, 345]
       ];
+      let anyNeutralized = false;
       swarmSeeds.forEach(function (seed, i) {
         const sx = seed[0], sy = seed[1];
-        const targetX = mainX + 25;
-        const targetY = mainY + ((i % 3) - 1) * 18;
-        let dx = sx + (targetX - sx) * p * 0.85;
-        let dy = sy + (targetY - sy) * p * 0.85;
+        const targetX = mainX + 20;
+        const targetY = mainY + ((i % 3) - 1) * 16;
+        let dx = sx + (targetX - sx) * Math.min(1, p * 0.92);
+        let dy = sy + (targetY - sy) * Math.min(1, p * 0.92);
         let neutralized = false;
 
         if (simState.sc3Mode === "3a" && !flags.noCuas && p > 0.52) {
@@ -654,11 +768,12 @@
           dy += (i % 2 === 0 ? -1 : 1) * drop * 78;
           dx += drop * 65;
           neutralized = true;
+          anyNeutralized = true;
         } else if (simState.sc3Mode === "3b" && simState.groundCuas && !flags.swarmPenetrated && p > 0.60) {
           neutralized = true;
+          anyNeutralized = true;
         }
 
-        // Küçük sürü vektör çizgisi + ok ucu
         ctx.save();
         ctx.strokeStyle = neutralized ? pal.subtext : pal.threat;
         ctx.globalAlpha = neutralized ? 0.5 : 0.85;
@@ -684,9 +799,23 @@
         ctx.restore();
       });
 
+      // Sürü sonuç göstergesi (sızma vs etkisizleştirme)
+      if (flags.swarmPenetrated && p > 0.78) {
+        ctx.save();
+        ctx.strokeStyle = pal.fail;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(mainX + 18, mainY, 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        drawBadge(ctx, mainX + 20, mainY - 30, "SÜRÜ KORİDORA SIZDI / RİSK ✕", pal.fail, "#ffffff");
+      } else if (anyNeutralized && p > 0.72) {
+        drawBadge(ctx, 645, 225, "SÜRÜ ETKİSİZLEŞTİRİLDİ ✓", pal.ok, "#ffffff");
+      }
+
       if (simState.sc3Mode === "3a" && pl.cuas && p > 0.38) {
         drawJammingCone(ctx, esc1X, esc1Y, 630, 225, 0.36, 220, pal, false, p);
-        topAlerts.push({ text: "C-UAS PODU AKTİF: ISM/C2 + GNSS L1/L2/L5 YÖNLÜ KARIŞTIRMA · C-130 SAF INS", bg: pal.ok });
+        topAlerts.push({ text: "C-UAS PODU AKTİF: ISM/C2 + GNSS KARIŞTIRMA SÜRÜYÜ DAĞITTI ✓", bg: pal.ok });
       } else if (simState.sc3Mode === "3a" && !pl.cuas && p > 0.42) {
         topAlerts.push({ text: "C-UAS PODU EKSİK — STANDART RADAR EA PODU ISM/C2 SÜRÜDE ETKİSİZ!", bg: pal.fail });
       } else if (simState.sc3Mode === "3b" && flags.goAround && p > 0.55) {
@@ -703,22 +832,34 @@
       drawRadarSite(ctx, nSamX, nSamY, 122, 122 * effRed, pal, "Kuzey SAM (Eksen 1)", eaLiveNow, p, H);
       drawRadarSite(ctx, sSamX, sSamY, 118, 118 * effRed, pal, "Güney SAM (Eksen 2)", pl.ea && p >= 0.38, p, H);
 
-      if (p > 0.34) {
-        const hT = Math.min(0.92, (p - 0.34) / 0.50);
-        drawMissile(ctx, nSamX, nSamY, esc1X, esc1Y, hT, pal.fail, "HOJ/ARM");
+      if (p > 0.32) {
+        const hT = Math.min(1, (p - 0.32) / 0.56);
+        const hojOutcome = pl.selfprot ? "deflected" : "hit";
+        drawMissileEngagement(
+          ctx,
+          nSamX,
+          nSamY,
+          esc1X,
+          esc1Y,
+          hT,
+          pal,
+          "HOJ/ARM",
+          hojOutcome,
+          hojOutcome === "hit" ? "HOJ/ARM İSABET — KAYIP ✕" : "BLINKING + ÇAFF İLE SAPTI ✓"
+        );
       }
 
       if (blinkingActive) {
         if (pl.selfprot) {
           drawCountermeasureBurst(ctx, esc1X, esc1Y, p, pal);
-          topAlerts.push({ text: "REFAKATÇİ-1: HOJ/ARM BLINKING + ÇAFF KAÇINMA MANEVRASI", bg: pal.warn });
+          topAlerts.push({ text: "REFAKATÇİ-1: HOJ/ARM BLINKING + ÇAFF KAÇINMA → FÜZE SAPTIRILDI ✓", bg: pal.warn });
         } else {
-          topAlerts.push({ text: "ÖZ KORUMA PAKETİ KAPALI — HOJ/ARM REFAKATÇİYİ VURUYOR!", bg: pal.fail });
+          topAlerts.push({ text: "ÖZ KORUMA PAKETİ KAPALI — HOJ/ARM REFAKATÇİYİ VURDU ✕", bg: pal.fail });
         }
         if (!hasSecond) {
           topAlerts.push({ text: "1'Lİ KOL: BLINKING SIRASINDA ANA UÇAKTA PERDELEME BOŞLUĞU!", bg: pal.fail });
         } else {
-          topAlerts.push({ text: "2'Lİ KOL: REFAKATÇİ-2 KESİNTİSİZ EA ŞEMSİYESİNİ DEVRALDI", bg: pal.ok });
+          topAlerts.push({ text: "2'Lİ KOL: REFAKATÇİ-2 KESİNTİSİZ EA ŞEMSİYESİNİ DEVRALDI ✓", bg: pal.ok });
         }
       }
 
@@ -1036,7 +1177,7 @@
     ctx.font = "700 8.5px ui-monospace, Consolas, monospace";
     ctx.fillStyle = pal.fail;
     ctx.textAlign = "right";
-    ctx.fillText("İZ TÜRBÜLANSI (~15 km)", Math.max(padL + 115, mainX - 6), Math.min(groundY - 8, mainY + 33));
+    ctx.fillText("İZ TÜRBÜLANSI (~15 km)", Math.max(padL + 115, mainX - 10), Math.min(groundY - 22, mainY + 42));
     ctx.restore();
 
     // Refakatçi gerçek irtifası ve gerçek farkı

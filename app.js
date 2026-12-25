@@ -730,7 +730,12 @@
     });
 
     $("sim-tactical-meta").textContent = "Ölçek: 0–" + sc.scaleKm + " km · " + state.formation + "'li Refakatçi Kolu";
-    $("sim-vertical-meta").textContent = "Ofset: " + (state.fwdOffset >= 0 ? "+" : "") + state.fwdOffset + " km / " + (state.altOffset >= 0 ? "+" : "") + state.altOffset + " ft";
+    const maxEscAlt = scEval.evalBase.envelope.achievableCeilingFt;
+    const effAltDiff = Math.round(Math.min(maxEscAlt, Math.max(1500, sc.mainAltFt + state.altOffset)) - sc.mainAltFt);
+    const altMetaTxt = effAltDiff !== state.altOffset
+      ? (effAltDiff >= 0 ? "+" : "") + effAltDiff.toLocaleString("tr-TR") + " ft (Tavan kısıtı)"
+      : (state.altOffset >= 0 ? "+" : "") + state.altOffset.toLocaleString("tr-TR") + " ft";
+    $("sim-vertical-meta").textContent = "Ofset: " + (state.fwdOffset >= 0 ? "+" : "") + state.fwdOffset + " km / " + altMetaTxt;
 
     // Anlatım kartı
     $("sim-phase-badge").textContent = "ADIM " + (phaseIdx + 1) + " / 5 · " + phase.name.toUpperCase();
