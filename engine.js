@@ -67,6 +67,10 @@
     let achievableCeilingFt = 0;
 
     const podPenalty = cfg.podDragPenaltyKtPerPod !== undefined ? cfg.podDragPenaltyKtPerPod : 8;
+    const twRatio = state.thrust / (state.mtow * 9.81);
+    // Tanker profili itki marj oranı (2,15 ton, 2 dış pod referans: 10 kN → 1,04 [<1,15], 11 kN → 1,15 [sınır], 12 kN → 1,25 [rahat])
+    const tankerReqThrustKn = (9.60 * (state.mtow / 2.15)) + (cfg.hasExternalPods ? (externalPodCount - 2) * 0.25 : -0.65);
+    const thrustMarginRatio = state.thrust / Math.max(6.0, tankerReqThrustKn);
 
     if (cfg.id === "confc") {
       // Pervaneli / turboprop sınıfı: turbofan itkisi uygulanmaz, 460 kt tanker zarfına yetişemez
@@ -75,32 +79,33 @@
       achievableSpeedKt = clamp(cleanCruiseKt - dragPenaltyKt, 175, 275);
       achievableCeilingFt = Math.round(clamp(27500 - externalPodCount * 800 - (state.mtow - 1.5) * 1800, 20000, 28500));
     } else if (cfg.id === "blok2a") {
-      // Blok 2-A: Modüler burun, dış podsuz sıfır sürükleme cezası
-      cleanCruiseKt = 426 + (state.thrust - 15) * 11.2 - (state.mtow - 1.5) * 18;
+      // Blok 2-A: Modüler burun, dış podsuz sıfır sürükleme cezası (2,20 t / 12 kN → ~492 kt, ~39.300 ft)
+      cleanCruiseKt = 472 + (state.thrust - 11.0) * 20.0 - (state.mtow - 2.15) * 26;
       dragPenaltyKt = 0;
-      achievableSpeedKt = clamp(cleanCruiseKt, 380, 520);
-      achievableCeilingFt = Math.round(clamp(34500 + (state.thrust - 15) * 850 - (state.mtow - 1.5) * 1800, 32000, 41000));
+      achievableSpeedKt = clamp(cleanCruiseKt, 380, 525);
+      achievableCeilingFt = Math.round(clamp(37600 + (state.thrust - 11.0) * 1800 - (state.mtow - 2.15) * 2400, 32000, 42000));
     } else {
       // Blok 1-B: Ortak jet gövde + dış pilon pod sürükleme cezası
-      cleanCruiseKt = 418 + (state.thrust - 15) * 11.2 - (state.mtow - 1.5) * 20;
+      // 2,15 t & 2 pod → 10 kN: ~440 kt (FAIL), 11 kN: ~456 kt (WARN), 12 kN: ~472 kt / 36.200 ft (OK)
+      cleanCruiseKt = 472 + (state.thrust - 11.0) * 16.0 - (state.mtow - 2.15) * 26;
       dragPenaltyKt = externalPodCount * podPenalty;
-      achievableSpeedKt = clamp(cleanCruiseKt - dragPenaltyKt, 340, 505);
-      achievableCeilingFt = Math.round(clamp(32500 + (state.thrust - 15) * 900 - (state.mtow - 1.5) * 2200 - externalPodCount * 750, 27000, 39500));
+      achievableSpeedKt = clamp(cleanCruiseKt - dragPenaltyKt, 340, 510);
+      achievableCeilingFt = Math.round(clamp(35700 + (state.thrust - 11.0) * 2000 - (state.mtow - 2.15) * 2600 - externalPodCount * 750, 27000, 40500));
     }
 
     const speedDiffKt = achievableSpeedKt - ac.cruiseSpeedKt;
     const altDiffFt = achievableCeilingFt - ac.altitudeFt;
 
     let envStatus = "ok";
-    if (speedDiffKt < -15 || altDiffFt < -2000) {
+    if (speedDiffKt < -15 || altDiffFt < -2000 || (cfg.id !== "confc" && ac.id === "kc135r" && thrustMarginRatio < 1.10)) {
       envStatus = "fail";
-    } else if (speedDiffKt < 0 || altDiffFt < 0) {
+    } else if (speedDiffKt < 0 || altDiffFt < 0 || (cfg.id !== "confc" && ac.id === "kc135r" && thrustMarginRatio < 1.15)) {
       envStatus = "warn";
     }
 
     const propDesc = cfg.id === "confc"
-      ? "(Turboprop sınıfı, MTOW=" + fmt(state.mtow, 1) + " ton)"
-      : "(İtki=" + fmt(state.thrust, 1) + " kN, MTOW=" + fmt(state.mtow, 1) + " ton)";
+      ? "(Turboprop sınıfı, MTOW=" + fmt(state.mtow, 2) + " ton)"
+      : "(İtki=" + fmt(state.thrust, 1) + " kN, MTOW=" + fmt(state.mtow, 2) + " ton, T/W=" + fmt(twRatio, 2) + ", Tanker İtki Oranı=" + fmt(thrustMarginRatio, 2) + " [eşik ≥1,15])";
 
     const envFormula = [
       "Konfigürasyon: " + cfg.name + " | Dış Pod Sayısı: " + externalPodCount,

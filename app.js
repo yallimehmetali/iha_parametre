@@ -295,7 +295,7 @@
       '  </g>',
       // Turbofan nozul
       '  <rect x="84" y="149" width="22" height="18" rx="3" fill="var(--text-secondary)"/>',
-      '  <text x="95" y="190" text-anchor="middle" fill="var(--text-muted)" font-size="9">15–25 kN Turbofan</text>',
+      '  <text x="95" y="190" text-anchor="middle" fill="var(--text-muted)" font-size="9">11–12 kN Turbofan</text>',
 
       // 1. ES Podu (Sol Kanat Pilonu — Üst)
       '  <g>',
@@ -441,7 +441,7 @@
     $("inp-decoy").checked = Boolean(state.decoy);
 
     $("inp-mtow").value = state.mtow;
-    $("out-mtow").textContent = Engine.fmt(state.mtow, 1) + " ton";
+    $("out-mtow").textContent = Engine.fmt(state.mtow, 2) + " ton";
 
     const isTurboprop = state.config === "confc";
     $("inp-thrust").value = state.thrust;
@@ -1215,7 +1215,7 @@
           '<h3>1. Tasarım Parametreleri &amp; SWaP-C Özeti</h3>' +
           '<div class="table-wrap mt-12"><table class="data-table">' +
             '<tbody>' +
-              '<tr><td>MTOW / Turbofan İtki</td><td class="num-col">' + Engine.fmt(state.mtow, 1) + ' ton / ' + Engine.fmt(state.thrust, 1) + ' kN</td></tr>' +
+              '<tr><td>MTOW / Turbofan İtki</td><td class="num-col">' + Engine.fmt(state.mtow, 2) + ' ton / ' + Engine.fmt(state.thrust, 1) + ' kN</td></tr>' +
               '<tr><td>Ulaşılabilir Seyir Hızı / Tavan</td><td class="num-col">' + Engine.fmt(evalRes.envelope.achievableSpeedKt, 0) + ' kt / ' + evalRes.envelope.achievableCeilingFt.toLocaleString("tr-TR") + ' ft</td></tr>' +
               '<tr><td>Dış Pod Sürükleme Cezası</td><td class="num-col">-' + Engine.fmt(evalRes.envelope.dragPenaltyKt, 0) + ' kt (' + evalRes.envelope.externalPodCount + ' pod)</td></tr>' +
               '<tr><td>Toplam Kütle (+Balast) / Ağırlık Marjı</td><td class="num-col">' + evalRes.swapc.totalCarriedMassKg + ' kg / %' + Engine.fmt(evalRes.swapc.weightMarginPct, 1) + '</td></tr>' +

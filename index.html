@@ -368,23 +368,23 @@
               <button type="button" class="why-toggle" data-why="why-airframe" aria-expanded="false">Neden belirlenir?</button>
             </div>
             <div id="why-airframe" class="why-box" hidden>
-              Ortak refakatçi gövdesi 1,5–2,5 ton MTOW ve 15–25 kN turbofan sınıfında seçilerek tanker hız zarfına erişir. 30–37 bin ft irtifada seyrek hava nedeniyle jeneratör ve hava soğutması %15–%35 düşüş (R05) yaşar; sistem mühendisi bu kayıp sonrası dahi ≥%20 güç ve soğutma marjı garanti etmelidir.
+              Ortak refakatçi gövdesi 60 dk refakat için ~780 kg yakıtla 2,1–2,2 ton MTOW (~2,15 ton) ve 11–12 kN turbofan sınıfında (T/W ≈ 0,55–0,58) boyutlandırılır: 10 kN tanker profilinde marj vermez, 11 kN sınırda, 12 kN rahattır. 30–37 bin ft irtifada seyrek hava nedeniyle jeneratör ve soğutma %15–%35 düşüş (R05) yaşar; bu kayıp sonrası dahi ≥%20 güç ve soğutma marjı garanti edilmelidir.
             </div>
 
             <div class="slider-group">
               <div class="slider-head">
-                <label for="inp-mtow">MTOW (Azami Kalkış Ağırlığı)</label>
-                <output id="out-mtow" class="mono-val">2,0 ton</output>
+                <label for="inp-mtow">MTOW (Azami Kalkış Ağırlığı · ~780 kg yakıt dahil)</label>
+                <output id="out-mtow" class="mono-val">2,15 ton</output>
               </div>
-              <input id="inp-mtow" type="range" min="1.5" max="2.5" step="0.1" value="2.0">
+              <input id="inp-mtow" type="range" min="1.5" max="2.6" step="0.05" value="2.15">
             </div>
 
             <div class="slider-group">
               <div class="slider-head">
-                <label for="inp-thrust">Turbofan İtki</label>
-                <output id="out-thrust" class="mono-val">21,0 kN</output>
+                <label for="inp-thrust">Turbofan İtki (11–12 kN Sınıfı)</label>
+                <output id="out-thrust" class="mono-val">12,0 kN</output>
               </div>
-              <input id="inp-thrust" type="range" min="15" max="25" step="0.5" value="21">
+              <input id="inp-thrust" type="range" min="8" max="16" step="0.5" value="12.0">
             </div>
 
             <div class="slider-group">
