@@ -94,6 +94,42 @@
       minCoolingMarginPct: 20
     },
 
+    // Merkezi fizik, görev profili ve eşik sabitleri (gizli sihirli sayı yok)
+    model: {
+      wingAreaM2: 10.0,
+      aspectRatio: 8.0,
+      oswaldE: 0.80,
+      cd0Clean: 0.022,
+      podDeltaCd0: 0.003,
+      clMax: 1.40,
+      waveDragMdd: 0.76,
+      waveDragK: 16.0,
+      contThrustRatio: 0.90,
+      tsfcPerHour: 0.80,
+      tropopauseFt: 36089.24,
+      lapseExpTroposphere: 0.72,
+      machThrustSlope: 0.22,
+      machThrustFloor: 0.58,
+      emptyMassJetKg: 1250,
+      emptyMassTurbopropKg: 920,
+      transitDistKm: 300,
+      transitSpeedKt: 380,
+      transitAltFt: 30000,
+      fuelReserveRatio: 0.10,
+      speedAllowanceFactor: 1.05,
+      climbFuelRefKg: 115,
+      climbFuelRefAltFt: 30000,
+      enduranceThresholdMin: 60,
+      enduranceFailMin: 45,
+      tdThreshold: 1.15,
+      tdFail: 1.06,
+      losFactor: 1.23,
+      losThresholdNm: 162,
+      serviceCeilingRcFpm: 300,
+      speedFailDeltaKt: -15,
+      altFailDeltaFt: -2000
+    },
+
     // ------------------------------------------------------------------------
     // 3. 4 Konfigürasyon (Sayfa 1 + Sayfa 2 Motoru)
     // ------------------------------------------------------------------------

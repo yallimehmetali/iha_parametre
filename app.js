@@ -535,7 +535,7 @@
           '<span class="status-badge ' + badgeClass(env.status) + '">' + escHtml(env.label) + '</span>' +
         '</div>' +
         '<div class="calc-metrics-row">' +
-          '<div class="calc-metric-box"><span>Ulaşılabilir Seyir Hızı</span><strong>' + escHtml(env.speedBoundPrefix || "") + Engine.fmt(env.achievableSpeedKt, 0) + ' kt (M ' + Engine.fmt(env.missionMach, 2) + ')</strong></div>' +
+          '<div class="calc-metric-box"><span>Ulaşılabilir Seyir Hızı</span><strong>' + escHtml(env.speedBoundPrefix || "") + Engine.fmt(env.achievableSpeedKt, 0) + ' kt (M ' + Engine.fmt(env.achievableMach, 2) + ')</strong></div>' +
           '<div class="calc-metric-box"><span>Ulaşılabilir Tavan</span><strong>' + escHtml(env.ceilingBoundPrefix || "") + env.achievableCeilingFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
           '<div class="calc-metric-box"><span>Stall (V_s) &amp; Pod Sürüklemesi</span><strong>' + Engine.fmt(env.stallSpeedKeas, 1) + ' KEAS · -' + Engine.fmt(env.dragPenaltyKt, 0) + ' kt (' + env.externalPodCount + ' pod)</strong></div>' +
           '<div class="calc-metric-box"><span>Ana Uçak Farkı</span><strong>' + (env.speedDiffKt >= 0 ? "+" : "") + Engine.fmt(env.speedDiffKt, 0) + ' kt / ' + (env.altDiffFt >= 0 ? "+" : "") + env.altDiffFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
