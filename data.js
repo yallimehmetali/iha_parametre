@@ -1,0 +1,859 @@
+/* ==========================================================================
+   data.js — Kilitli Sistem Mühendisliği Veri Seti (MIL-STD-1521B Programı)
+   Tüm sayısal veriler, MOTS alt sistem türleri ve terminoloji birebir kilitlidir.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  window.EscortApp = window.EscortApp || {};
+
+  const DATA = {
+    // ------------------------------------------------------------------------
+    // 1. Korunan Ana Uçaklar (3 Platform)
+    // ------------------------------------------------------------------------
+    aircraft: {
+      kc135r: {
+        id: "kc135r",
+        name: "KC-135R Tanker",
+        shortName: "KC-135R",
+        role: "Stratejik Havada Yakıt İkmali",
+        cruiseSpeedKt: 460,
+        speedText: "~460 kt",
+        altitudeFt: 30000,
+        altitudeText: "30.000 ft",
+        rcsM2: 100,
+        rcsLabel: "Çok Yüksek (~100 m² · devasa RCS)",
+        threats: "Uzun menzilli SAM, savaş uçağı / HVAA avcıları (200–300+ km), pasif IRST+ESM pususu",
+        handicaps: [
+          "Devasa RCS (σ_ana uçak) nedeniyle uzun menzilden radar tespiti",
+          "Yüksek motor ısı izi ve düşük G manevra sınırı",
+          "Motor kaynaklı JEM (Jet Engine Modulation) imzası",
+          "Ağır gövde kaynaklı güçlü iz türbülansı (arka/alt yasak koridor)"
+        ],
+        baseThreatRangeKm: 190
+      },
+      a400m: {
+        id: "a400m",
+        name: "A400M Nakliye",
+        shortName: "A400M",
+        role: "Stratejik/Taktik Hava Nakliyesi",
+        cruiseSpeedKt: 400,
+        speedRangeText: "~390–410 kt",
+        speedText: "~390–410 kt",
+        altitudeFt: 37000,
+        altitudeText: "37.000 ft",
+        rcsM2: 65,
+        rcsLabel: "Yüksek (~65 m²)",
+        threats: "Transit IADS + ileri meydan iniş-kalkışında MANPADS, uçaksavar, kamikaze İHA sürüsü",
+        handicaps: [
+          "37.000 ft yüksek transit irtifası (refakatçi güç/soğutma düşüşü R05)",
+          "İleri meydan iniş-kalkışında 5–15 km pusu halkası ve 3–8 sn MANPADS penceresi",
+          "Yüksek radar ve kızılötesi imza, kısıtlı kaçınma manevrası"
+        ],
+        baseThreatRangeKm: 165
+      },
+      c130: {
+        id: "c130",
+        name: "C-130 Nakliye",
+        shortName: "C-130",
+        role: "Taktik Nakliye & Tahliye Operasyonu",
+        cruiseSpeedKt: 360,
+        speedRangeText: "~335–380 kt",
+        speedText: "~335–380 kt",
+        altitudeFt: 28000,
+        altitudeText: "9.000–28.000 ft",
+        rcsM2: 45,
+        rcsLabel: "Orta-Yüksek (~45 m²)",
+        threats: "Tahliye/alçak yaklaşmada hafif silah, MANPADS, FPV ve kamikaze sürü (örn. 2023 Sudan)",
+        handicaps: [
+          "0–10.000 ft ve 110–180 kt yaklaşma penceresinde yoğun alçak irtifa tehditleri",
+          "RF/GNSS güdümlü veya tam otonom AI/optik/fiber-optik sürü tehdidi",
+          "Kısa pist yaklaşmasında manevra ve rota değiştirme kısıtı"
+        ],
+        baseThreatRangeKm: 140
+      }
+    },
+
+    // ------------------------------------------------------------------------
+    // 2. Kilitli Hedef Zarf ve SRR Marjları
+    // ------------------------------------------------------------------------
+    requirements: {
+      minSpeedKt: 335,
+      maxSpeedKt: 460,
+      minCeilingFt: 30000,
+      preferredCeilingFt: 37000,
+      targetWeightBandKg: [80, 100],
+      targetPowerBandKw: [1.5, 2.0],
+      minWeightMarginPct: 15,
+      minPowerMarginPct: 20,
+      minCoolingMarginPct: 20
+    },
+
+    // ------------------------------------------------------------------------
+    // 3. 4 Konfigürasyon (Sayfa 1 + Sayfa 2 Motoru)
+    // ------------------------------------------------------------------------
+    configurations: {
+      blok1b: {
+        id: "blok1b",
+        code: "Blok 1 · Konf. B",
+        name: "Blok 1-B (Jet, Pod Taşıyan)",
+        priority: "ÖNCELİKLİ (BAZ PROGRAM)",
+        isPrimary: true,
+        airframeType: "jet",
+        hasExternalPods: true,
+        baseSpeedFactor: 1.0,
+        podDragPenaltyKtPerPod: 8,
+        maxCeilingBaseFt: 36500,
+        summary: "Ortak refakatçi gövdesi (1,5–2,5 ton MTOW, 15–25 kN turbofan) + dış pilonlarda EA (~45 kg, 1,1 kW) ve ES (~30 kg, 400 W) podları + gövde altı EO/IR taret ve kompakt SAR/GMTI.",
+        envelopeText: "1,5–2,5 ton MTOW · 15–25 kN turbofan · 335–460 kt / ≥30.000 ft",
+        payloadArch: "Harici pilon EA + ES podları, gövde altı EO/IR taret + SAR/GMTI",
+        dragAndTurnaround: "Dış pod sürükleme cezası mevcut · standart pilon değişimi",
+        rolePriority: "36 ay / 9 kapı öncelikli ana geliştirme hattı (Blok 1)"
+      },
+      blok2a: {
+        id: "blok2a",
+        code: "Blok 2 · Konf. A",
+        name: "Blok 2-A (Jet, Modüler Burun)",
+        priority: "PARALEL / OPSİYONEL",
+        isPrimary: false,
+        airframeType: "jet",
+        hasExternalPods: false,
+        baseSpeedFactor: 1.04,
+        podDragPenaltyKtPerPod: 0,
+        maxCeilingBaseFt: 39000,
+        summary: "Aynı ortak refakatçi gövdesi üzerinde dış podsuz <30 dk saha değişimli hızlı sök-tak burun (kör bağlantı / blind-mate konnektör; ES/IRST keşif veya EA karıştırma); düşük sürükleme ile tam 460 kt / 37.000 ft tanker zarfı.",
+        envelopeText: "Aynı ortak jet gövde · Dış podsuz tam 460 kt / 37.000 ft zarfı",
+        payloadArch: "<30 dk saha değişimli hızlı sök-tak modüler burun (ES/IRST veya EA, blind-mate)",
+        dragAndTurnaround: "Sıfır dış pod sürüklemesi · <30 dk saha görev dönüşümü",
+        rolePriority: "Ay 24–48 delta geliştirme (+12,0–19,0 M$) · Tam tanker zarfı"
+      },
+      confc: {
+        id: "confc",
+        code: "Konfigürasyon C",
+        name: "Konfigürasyon C (Mevcut İHA + Pod)",
+        priority: "KISA VADELİ YEDEK",
+        isPrimary: false,
+        airframeType: "turboprop",
+        hasExternalPods: true,
+        baseSpeedFactor: 0.56,
+        podDragPenaltyKtPerPod: 10,
+        maxCeilingBaseFt: 28000,
+        summary: "Pervaneli/turboprop sınıfı mevcut İHA gövdesine harici pod entegrasyonu. 460 kt tanker transitine yetişemez; yalnızca alçak hız/nakliye kıyaslaması ve kısa vadeli yedek konsepttir.",
+        envelopeText: "Pervaneli/turboprop sınıfı · ~220–265 kt / ≤28.000 ft",
+        payloadArch: "Mevcut pilonlara harici ES veya EA podu entegrasyonu",
+        dragAndTurnaround: "Yüksek göreceli sürükleme · 460 kt KC-135R zarfına yetişemez",
+        rolePriority: "Kısa vadeli yedek / hız kısıtı kıyaslama referansı"
+      },
+      confd: {
+        id: "confd",
+        code: "Konfigürasyon D",
+        name: "Konfigürasyon D (Harcanabilir RF Yemi)",
+        priority: "TAMAMLAYICI KONSEPT",
+        isPrimary: false,
+        airframeType: "decoy",
+        hasExternalPods: false,
+        baseSpeedFactor: 1.0,
+        podDragPenaltyKtPerPod: 0,
+        maxCeilingBaseFt: 35000,
+        summary: "MALD-J sınıfı harcanabilir RF yemi. Ön bölge temizliği veya çok eksenli saldırıda ek RF aldatma ve sahte hedef üretimi için silahsız sınırı bozmayan tamamlayıcı konsept.",
+        envelopeText: "Tek kullanımlık jet yem · 400–500 kt / ön bölge temizliği",
+        payloadArch: "Aktif RF aldatıcı / tekrarlayıcı (silahsız, mühimmatsız)",
+        dragAndTurnaround: "Harcanabilir · çok eksenli saldırıda SAM ateşini dağıtır",
+        rolePriority: "Blok 1 / Blok 2 ile birlikte çalışan tamamlayıcı kuvvet çarpanı"
+      }
+    },
+
+    // ------------------------------------------------------------------------
+    // 4. MOTS Alt Sistem Türleri (Kesin Ağırlık & Güç Değerleri)
+    // ------------------------------------------------------------------------
+    payloads: {
+      es: {
+        id: "es",
+        name: "Harici Pasif ES/ELINT Podu",
+        massKg: 30,
+        powerKw: 0.40,
+        externalPod: true,
+        role: "Geniş bant pasif dinleme, erken uyarı ve tehdit radar yön/konumlama"
+      },
+      ea: {
+        id: "ea",
+        name: "Harici EA Karıştırma Podu (AESA)",
+        massKg: 45,
+        powerKw: 1.10,
+        externalPod: true,
+        role: "Yüksek güçlü yönlendirilmiş aktif RF karıştırma, nulling/notching"
+      },
+      eoir: {
+        id: "eoir",
+        name: "EO/IR Taret",
+        massKg: 15,
+        powerKw: 0.25,
+        externalPod: false,
+        role: "Gündüz/gece elektro-optik ve kızılötesi teşhis, pusu doğrulama"
+      },
+      sar: {
+        id: "sar",
+        name: "Kompakt SAR/GMTI Radarı",
+        massKg: 22,
+        powerKw: 0.35,
+        externalPod: false,
+        role: "Dar alana yönelerek hareketli yer/hava hedef ve Mikro-Doppler tespiti"
+      },
+      selfprot: {
+        id: "selfprot",
+        name: "Öz Koruma Paketi (RWR + EH Yöneticisi + Dağıtıcı)",
+        massKg: 12,
+        powerKw: 0.20,
+        externalPod: false,
+        role: "Refakatçi platformun kendi HOJ/ARM ve SAM tehdidine karşı çaff/kaçınma koruması"
+      },
+      cuas: {
+        id: "cuas",
+        name: "Opsiyonel C-UAS Karıştırma Podu / Blok 2 Burnu",
+        massKg: 25,
+        powerKw: 0.60,
+        externalPod: true,
+        role: "ISM/C2 (433/900 MHz, 1.2/2.4/5.8 GHz) + GNSS L1/L2/L5 yönlü sürü karıştırma"
+      }
+    },
+
+    // ------------------------------------------------------------------------
+    // 5. Sayfa 1 — Görev Paylaşımı Bölgeleri & ISR/EH Zinciri Adımları
+    // ------------------------------------------------------------------------
+    missionZones: [
+      {
+        id: "main-aircraft",
+        title: "Ana Uçakta Kalanlar (Kırmızı Çizgi)",
+        badge: "DEVREDİLEMEZ · <1 SN",
+        tone: "red",
+        summary: "Saniye altı tepki ve 360° gövde kapsaması gerektiren RWR, MAWS, DIRCM ve çaff/flare sistemleri kesinlikle ana uçakta kalır.",
+        detail: "Link 16 (TDMA) gecikmesi saniye mertebesinde olduğu için son saniye füze öz savunması refakatçiye devredilemez. Link 16 yalnızca ortak resim (COP), erken tehdit uyarısı ve güvenli rota paylaşımı içindir.",
+        items: ["RWR (Radar Uyarı)", "MAWS (Füze Yaklaşma)", "DIRCM (Yönlü IR Karşı Tedbir)", "çaff / Flare Dağıtıcı"]
+      },
+      {
+        id: "escort-uav",
+        title: "Refakatçi Platformun Görevi",
+        badge: "SİLAHSIZ JET · ÖN KORİDOR",
+        tone: "blue",
+        summary: "Ana uçağın önünde, üstünde ve yanal ofsetli koridorda uçarak erken uyarı, pasif/aktif EH ve Link 16 ortak resim desteği sağlar.",
+        detail: "Tehdit radarlarının tespit ve kilit menzilini daraltarak ana uçağa kaçış koridoru açar. İz türbülansından ve elektromanyetik dost ateşinden korunmak için önden/üstten/yanal ofsetle görev yapar.",
+        items: ["Önden Pasif ES Tarama", "Dar Alan SAR/GMTI + EO/IR", "Yönlü EA Karıştırma", "Link 16 COP & Rota Paylaşımı"]
+      },
+      {
+        id: "out-of-scope",
+        title: "Kapsam Dışı Sınırlar",
+        badge: "YASAK / HARİÇ",
+        tone: "neutral",
+        summary: "Platform kesinlikle silahsızdır; taarruz mühimmatı, yer hedefi vurma, son saniye öz koruma ve barış zamanı rutin transit kapsam dışıdır.",
+        detail: "Silah entegrasyonunun dışlanması; sertifikasyon, emniyet (MIL-STD-882E), ağırlık/sürükleme ve 36 aylık takvim riskini kontrol altında tutar. Gerektiğinde harcanabilir RF yemi (Konfigürasyon D) silahsız sınırı bozmadan eklenir.",
+        items: ["Silah / Taarruz Mühimmatı", "Yer Hedefi Vurma", "Son Saniye Öz Koruma", "Barış Zamanı Rutin Transit"]
+      }
+    ],
+
+    isrChainSteps: [
+      {
+        step: 1,
+        code: "01 · DİNLE",
+        title: "Dinle (ES, Pasif)",
+        subsystem: "Harici Pasif ES/ELINT Podu",
+        svgHighlight: "sub-es",
+        mass: "30 kg",
+        power: "400 W",
+        emcon: "Tam Pasif (Yayın Yok)",
+        what: "Refakatçi platform, ana uçağın 15–30 km önünde sessizce uçarak tehdit radar ve haberleşme yayınlarını geniş bantta dinler.",
+        whyOrder: "İlk adım mutlaka pasif olmalıdır: kendi yerimizi belli etmeden (EMCON) tehdit radarını, onun bizi görebileceği menzilin ötesinden tespit eder ve yön/konumlama bilgisini çıkarır."
+      },
+      {
+        step: 2,
+        code: "02 · BUL",
+        title: "Bul (SAR/GMTI, Dar Alana Yönelerek)",
+        subsystem: "Kompakt SAR/GMTI Radarı",
+        svgHighlight: "sub-sar",
+        mass: "22 kg",
+        power: "350 W",
+        emcon: "Dar Sektör Kontrollü Yayın",
+        what: "Pasif ES'nin işaret ettiği dar tehdit sektörüne yönelerek batarya araçlarını, alçak irtifa hareketli hedefleri veya Mikro-Doppler ile küçük İHA'ları saptar.",
+        whyOrder: "360° sürekli radar yayını yapmak yerine yalnızca ES'nin daralttığı kutuya kısa süreli bakılır; böylece güç tasarrufu sağlanır ve düşman ES sensörlerine karşı görünürlük en aza iner."
+      },
+      {
+        step: 3,
+        code: "03 · TANI",
+        title: "Tanı (EO/IR Taret)",
+        subsystem: "EO/IR Taret",
+        svgHighlight: "sub-eoir",
+        mass: "15 kg",
+        power: "250 W",
+        emcon: "Pasif Optik / Termal",
+        what: "SAR/GMTI koordinatlarına kilitlenen EO/IR taret; hedefin gerçek bir SAM/MANPADS pususu mu yoksa sivil/sahte bir unsur mu olduğunu görsel ve termal olarak doğrular.",
+        whyOrder: "Yanlış alarm nedeniyle ana uçağın görev iptali veya gereksiz aktif EA yayını yapması engellenir; özellikle ileri meydan iniş öncesi 5–15 km pusu taramasında kesin teşhis sağlar."
+      },
+      {
+        step: 4,
+        code: "04 · PAYLAŞ",
+        title: "Paylaş (Link 16) & Aktif EA Tepkisi",
+        subsystem: "Link 16 + LOS/BLOS Veri Bağı (& EA Podu ~45 kg / 1,1 kW)",
+        svgHighlight: "sub-link16",
+        mass: "Temel Aviyonik (+45 kg EA)",
+        power: "Temel (+1,1 kW EA)",
+        emcon: "TDMA COP + Kontrollü EA",
+        what: "Doğrulanan tehdit resmi saniye mertebesinde Link 16 üzerinden ana uçağa ve komuta ağına aktarılır; gerekiyorsa EA podu nulling/notching korumasıyla tehdit radarını karıştırır.",
+        whyOrder: "Link 16 gecikmesi nedeniyle bu paylaşım son saniye füze savunması için değil, ana uçağa erken kaçış rotası açmak ve EA şemsiyesiyle burn-through mesafesini daraltmak içindir."
+      }
+    ],
+
+    // ------------------------------------------------------------------------
+    // 6. Hazır Ön Ayarlar (Sayfa 2)
+    // ------------------------------------------------------------------------
+    presets: {
+      b1_full: {
+        label: "Blok 1 Tam Paket",
+        aircraft: "kc135r",
+        config: "blok1b",
+        protoMode: "full",
+        formation: 1,
+        decoy: false,
+        mtow: 2.0,
+        thrust: 22.0,
+        genPower: 4.0,
+        altDerate: 25,
+        payloadCap: 155,
+        coolCap: 4.0,
+        payloads: { es: true, ea: true, eoir: true, sar: true, selfprot: true, cuas: false },
+        eaBeams: 1,
+        eaNulling: true,
+        microDoppler: true,
+        insZero: true,
+        fwdOffset: 18,
+        latOffset: 6,
+        altOffset: 2000,
+        blanking: true
+      },
+      b1_p1: {
+        label: "Blok 1 P1 ISR",
+        aircraft: "a400m",
+        config: "blok1b",
+        protoMode: "p1",
+        formation: 1,
+        decoy: false,
+        mtow: 2.0,
+        thrust: 21.0,
+        genPower: 3.4,
+        altDerate: 25,
+        payloadCap: 145,
+        coolCap: 3.4,
+        payloads: { es: true, ea: false, eoir: true, sar: true, selfprot: true, cuas: false },
+        eaBeams: 1,
+        eaNulling: true,
+        microDoppler: true,
+        insZero: true,
+        fwdOffset: 15,
+        latOffset: 5,
+        altOffset: 2000,
+        blanking: true
+      },
+      b1_p2: {
+        label: "Blok 1 P2 EH",
+        aircraft: "kc135r",
+        config: "blok1b",
+        protoMode: "p2",
+        formation: 1,
+        decoy: false,
+        mtow: 2.0,
+        thrust: 22.0,
+        genPower: 3.6,
+        altDerate: 25,
+        payloadCap: 145,
+        coolCap: 3.6,
+        payloads: { es: true, ea: true, eoir: false, sar: false, selfprot: true, cuas: false },
+        eaBeams: 1,
+        eaNulling: true,
+        microDoppler: false,
+        insZero: true,
+        fwdOffset: 20,
+        latOffset: 7,
+        altOffset: 2500,
+        blanking: true
+      },
+      b2_nose: {
+        label: "Blok 2 Modüler Burun",
+        aircraft: "kc135r",
+        config: "blok2a",
+        protoMode: "full",
+        formation: 2,
+        decoy: true,
+        mtow: 2.1,
+        thrust: 22.5,
+        genPower: 4.4,
+        altDerate: 25,
+        payloadCap: 165,
+        coolCap: 4.4,
+        payloads: { es: true, ea: true, eoir: true, sar: true, selfprot: true, cuas: false },
+        eaBeams: 2,
+        eaNulling: true,
+        microDoppler: true,
+        insZero: true,
+        fwdOffset: 22,
+        latOffset: 8,
+        altOffset: 3000,
+        blanking: true
+      },
+      conf_c: {
+        label: "Konfigürasyon C Kıyas",
+        aircraft: "kc135r",
+        config: "confc",
+        protoMode: "full",
+        formation: 1,
+        decoy: false,
+        mtow: 1.6,
+        thrust: 15.0,
+        genPower: 2.6,
+        altDerate: 30,
+        payloadCap: 120,
+        coolCap: 2.6,
+        payloads: { es: true, ea: true, eoir: true, sar: false, selfprot: true, cuas: false },
+        eaBeams: 1,
+        eaNulling: true,
+        microDoppler: false,
+        insZero: true,
+        fwdOffset: 10,
+        latOffset: 4,
+        altOffset: 1000,
+        blanking: true
+      }
+    },
+
+    // ------------------------------------------------------------------------
+    // 7. 5 Görev & Tehdit Senaryosu (Sayfa 3 + Sayfa 5)
+    // ------------------------------------------------------------------------
+    scenarios: [
+      {
+        id: "sc1",
+        code: "SENARYO 1",
+        shortTitle: "KC-135R Yüksek İrtifa Refakati",
+        title: "Senaryo 1 — KC-135R Yüksek İrtifa Refakati (460 kt, 30.000 ft)",
+        recommendedAircraft: "kc135r",
+        reqSpeedKt: 460,
+        reqAltFt: 30000,
+        mainAltFt: 30000,
+        scaleKm: 240,
+        threatSummary: "Uzun menzilli çok bantlı IADS SAM + 200–300+ km HVAA avcısı (geç açılan aktif arayıcı / pitbull) + pasif IRST+ESM pususu uyarısı.",
+        phases: [
+          {
+            name: "1. Dinle",
+            what: "KC-135R 460 kt ve 30.000 ft irtifada ikmal koridoruna girerken, uzun menzilli çok bantlı IADS SAM arama radarı ve 240 km mesafedeki HVAA avcısı yaklaşmaktadır.",
+            why: "Pasif ES/ELINT podu sessizce tarama yaparak çok bantlı IADS yayınını ve düşman avcısının veri bağı/radar geçişini erken safhada yakalar."
+          },
+          {
+            name: "2. Bul",
+            what: "Pasif ES kerterizleri ile SAM bataryası konumlanırken, 200–300+ km menzilli HVAA avcısının pasif IRST+ESM pususu ihtimaline karşı ön sektör izlenir.",
+            why: "Kompakt SAR/GMTI dar sektöre yönelerek yerdeki mobil batarya unsurunu teyit eder; pasif avcı pususuna karşı yüksek irtifa koridoru sürekli taranır."
+          },
+          {
+            name: "3. Tanı",
+            what: "Tehdit sınıfı doğrulanır: yüksek RCS ve motor JEM imzasına sahip KC-135R için HVAA avcısının geç açılan aktif arayıcısı (pitbull) kritik risk oluşturur.",
+            why: "ES parametre kütüphanesi ve EO/IR doğrulaması tehdidi sınıflandırır; refakatçi platform hızını koruyarak ön koridorda pozisyon tutmalıdır."
+          },
+          {
+            name: "4. Paylaş & Tepki",
+            what: "Link 16 ortak resmiyle KC-135R'ye erken kaçış rotası iletilir; EA podu SAM/avcı yönünde karıştırma hüzmesi açarak tespit/kilit menzilini daraltır.",
+            why: "Nulling/notching ile ana uçak yönü korunur; pitbull safhasında füze ana uçağa yaklaşırsa saniye altı RWR/çaff-flare öz koruması ana uçakta devreye girer."
+          },
+          {
+            name: "5. Sonuç",
+            what: "Burn-through mesafesi daraltıldığı için KC-135R kilit zarfına girmeden güvenli dönüş koridoruna çıkar ve görevi hayatta kalarak sürdürür.",
+            why: "460 kt hız uyumu, ES+EA uyumu ve nulling/blanking disiplini birlikte sağlandığında refakatçi gerçek bir kuvvet çarpanına dönüşür."
+          }
+        ]
+      },
+      {
+        id: "sc2",
+        code: "SENARYO 2",
+        shortTitle: "A400M Transit + İleri Meydan İniş",
+        title: "Senaryo 2 — A400M Transit + İleri Meydan İniş-Kalkış (390–410 kt, 37.000 ft → Alçak)",
+        recommendedAircraft: "a400m",
+        reqSpeedKt: 400,
+        reqAltFt: 37000,
+        mainAltFt: 37000,
+        scaleKm: 180,
+        threatSummary: "İnişten 10–15 dk önce 5–15 km yarıçapta Left-of-Launch pusu taraması; yaklaşmada pasif IIR/çift bantlı MANPADS (3–8 sn) ve optik SACLOS.",
+        phases: [
+          {
+            name: "1. Dinle",
+            what: "A400M 37.000 ft / 400 kt transit sonrası ileri meydana alçalmaya hazırlanırken, refakatçi inişten 10–15 dk önce meydana önden ulaşır.",
+            why: "Pasif ES/ELINT podu meydan çevresindeki uçaksavar ve orta menzilli SAM yayınlarını dinler; 37.000 ft transit için R05 güç/soğutma marjı devrededir."
+          },
+          {
+            name: "2. Bul",
+            what: "Refakatçi platform, pist etrafındaki 5–15 km yarıçaplı kritik yaklaşma halkasında Left-of-Launch pusu taraması icra eder.",
+            why: "Kompakt SAR/GMTI radarı gizlenmiş hareketli araçları ve pusu mevzilerini yerden fırlatma gerçekleşmeden önce (Left-of-Launch) saptar."
+          },
+          {
+            name: "3. Tanı",
+            what: "Yaklaşma hattında pasif IIR/çift bantlı MANPADS ekibi ve RF yayını yapmayan optik güdümlü SACLOS mevzisi tespit edilir.",
+            why: "EO/IR taret pusu unsurunu optik/termal olarak doğrular; optik SACLOS ve pasif IIR MANPADS için RF EA karıştırmanın etkisiz olduğu netleştirilir."
+          },
+          {
+            name: "4. Paylaş & Tepki",
+            what: "Link 16 ile pusu koordinatları A400M'ye iletilerek yaklaşma açısı değiştirilir; kalan ani 3–8 sn MANPADS fırlatmasında ana uçak kendi MAWS+DIRCM+flare sistemini ateşler.",
+            why: "Link 16 gecikmesi 3–8 sn pencereye yetişemeyeceği için son saniye öz koruma ana uçakta kalır; optik SACLOS'a karşı tek çözüm yaklaşma açısı değişikliğidir."
+          },
+          {
+            name: "5. Sonuç",
+            what: "A400M pusu sektörünü pas geçip güvenli koridordan inişini tamamlar; Left-of-Launch erken tarama + ana uçak öz koruması birlikte başarı sağlar.",
+            why: "37.000 ft zarfı, SAR/GMTI + EO/IR ikilisi ve ana uçak öz koruma kırmızı çizgisinin korunması belirleyicidir."
+          }
+        ]
+      },
+      {
+        id: "sc3",
+        code: "SENARYO 3",
+        shortTitle: "C-130 Tahliye + Kamikaze İHA Sürüsü",
+        title: "Senaryo 3 — C-130 Tahliye + Kamikaze İHA Sürüsü (0–10.000 ft, 110–180 kt)",
+        recommendedAircraft: "c130",
+        reqSpeedKt: 335,
+        reqAltFt: 10000,
+        mainAltFt: 6500,
+        scaleKm: 60,
+        hasSubmodes: true,
+        threatSummary: "Alt mod 3A (RF/GNSS/Mesh sürü — C-UAS podu gerekir) vs Alt mod 3B (Tam otonom AI/optik veya fiber-optik sürü — RF etkisiz, Mikro-Doppler + yer C-UAS ağı veya pas geçirme).",
+        phases: [
+          {
+            name: "1. Dinle",
+            what: "C-130 tahliye yaklaşması için 0–10.000 ft bandında 110–180 kt hıza düşerken çoklu kamikaze/FPV İHA sürüsü yaklaşmaktadır.",
+            why: "3A modunda ES/C-UAS alıcısı ISM/C2 (433/900 MHz, 1.2/2.4/5.8 GHz) ve GNSS kanallarını saptar; 3B otonom/fiber-optik sürüde RF yayını yoktur."
+          },
+          {
+            name: "2. Bul",
+            what: "0,01 m² çok düşük RCS değerine sahip küçük kamikaze İHA'lar alçak irtifa yer yansıması (clutter) içinde sürüyü oluşturur.",
+            why: "SAR/GMTI Mikro-Doppler modu pervane imzasından 0,01 m² hedefleri ayırır; Blok 2 IRST optik/termal iz sürümüyle sessiz 3B sürüyü yakalar."
+          },
+          {
+            name: "3. Tanı",
+            what: "Sürünün RF/GNSS güdümlü (3A) mü yoksa RF'ye bağışık tam otonom AI/optik veya fiber-optik (3B) mi olduğu sınıflandırılır.",
+            why: "EO/IR taret sürü yoğunluğunu ve yaklaşma vektörünü doğrular; standart yüksek güçlü radar EA podunun ISM/C2 sürü bantlarında etkisiz olduğu görülür."
+          },
+          {
+            name: "4. Paylaş & Tepki",
+            what: "3A'da C-UAS podu/burnu ISM/C2 + GNSS yönlü karıştırma açar ve C-130 saf INS ile yaklaşır; 3B'de yer C-UAS ağı açıksa Link 16 hedefleme gözü olunur, kapalıysa iniş iptal edilip pas geçilir.",
+            why: "Platform silahsız olduğu için kinetik/lazer imha yapmaz; 3B'de yer HPM/parçacıklı top/lazer ağı yoksa silahsız sınır gereği C-130'a derhal pas geçirme verilir."
+          },
+          {
+            name: "5. Sonuç",
+            what: "Doğru görev yükü ve doktrin uygulandığında C-130 sürünün ölümcül 0–10.000 ft penceresinden zarar görmeden çıkar.",
+            why: "C-UAS podu (3A), Mikro-Doppler + IRST (3B) ve silahsız doktrin sınırına sadakat bu senaryoda belirleyicidir."
+          }
+        ]
+      },
+      {
+        id: "sc4",
+        code: "SENARYO 4",
+        shortTitle: "Çok Eksenli Saldırı & HOJ/ARM Füzesi",
+        title: "Senaryo 4 — Çok Eksenli Saldırı & HOJ/ARM Füzesi (1'li vs 2'li Kol + RF Yemi)",
+        recommendedAircraft: "kc135r",
+        reqSpeedKt: 460,
+        reqAltFt: 30000,
+        mainAltFt: 30000,
+        scaleKm: 220,
+        threatSummary: "İki eksenden eşzamanlı SAM + refakatçiye kilitlenen HOJ/ARM füzesi; 1'li kolda hüzme bölme ERP düşüşü ve blinking boşluğu vs 2'li kol (TDOA/FDOA) + Konfigürasyon D RF yemi.",
+        phases: [
+          {
+            name: "1. Dinle",
+            what: "İki farklı eksenden (kuzey ve güney) eşzamanlı uzun menzilli SAM bataryaları yayın açar; 2'li refakatçi kolu varsa iki platform arası TDOA/FDOA pasif konumlama yapılır.",
+            why: "Tek refakatçide yalnızca açısal kerteriz alınırken, 2'li kol zaman/frekans farkı (TDOA/FDOA) ile batarya koordinatlarını hızla hassaslaştırır."
+          },
+          {
+            name: "2. Bul",
+            what: "Kuzey bataryası refakatçinin aktif EA yayınına kilitlenen bir HOJ/ARM (karıştırmaya güdümlü / anti-radyasyon) füzesi fırlatır.",
+            why: "Refakatçi üzerindeki Öz Koruma Paketi (RWR) yaklaşan HOJ/ARM tehdidini saptar ve tehdit yöneticisini uyarır."
+          },
+          {
+            name: "3. Tanı",
+            what: "1'li refakatçi hem iki SAM eksenine AESA hüzmesini bölmek (ERP düşüşü) hem de HOJ/ARM'den kaçınmak için yayını kesmek (blinking) zorunda kalır.",
+            why: "Blinking sırasında tek refakatçili tasarımda ana uçak üzerinde tehlikeli perdeleme boşluğu doğar; 2'li kolda ikinci platform EA şemsiyesini kesintisiz devralır."
+          },
+          {
+            name: "4. Paylaş & Tepki",
+            what: "Tehdit altındaki refakatçi blinking + çaff dağıtımı + yüksek G kaçınma manevrası yaparken, 2'li kolun diğer üyesi ve varsa Konfigürasyon D RF yemi SAM ateşini üstlenir/dağıtır.",
+            why: "Öz Koruma Paketi (12 kg, 200 W) refakatçiyi kurtarır; 2'li kol ve Konf. D RF yemi ana uçağın koruma şemsiyesinin hiç kopmamasını sağlar."
+          },
+          {
+            name: "5. Sonuç",
+            what: "HOJ/ARM füzesi şaşırtılır ve iki eksenli SAM baskısı altında ana uçak güvenli koridorda tutulur.",
+            why: "Çok eksenli + HOJ/ARM senaryosunda tam başarı için 2'li kol, Öz Koruma Paketi ve tercihen Konfigürasyon D RF yemi gerekir."
+          }
+        ]
+      },
+      {
+        id: "sc5",
+        code: "SENARYO 5",
+        shortTitle: "İleri IADS & İç Tehdit Testi",
+        title: "Senaryo 5 — İleri IADS & İç Tehdit Testi (Bistatik, PCL, GNSS Spoofing, Emniyet)",
+        recommendedAircraft: "a400m",
+        reqSpeedKt: 400,
+        reqAltFt: 32000,
+        mainAltFt: 32000,
+        scaleKm: 200,
+        threatSummary: "Bistatik 60–90° çapraz SAM pususu, Pasif Radar (PCL — FM/TV/GSM-5G yansıması), GNSS Spoofing / C2 kesilmesi (saf INS + RTB + zeroization) ve canlı Fratricide/İz Türbülansı testi.",
+        phases: [
+          {
+            name: "1. Dinle",
+            what: "Verici ile alıcısı 60–90° ayrık konumlanan bistatik SAM pususu ve FM/TV/GSM-5G yansımalarını kullanan Pasif Radar (PCL) sahası aktiftir.",
+            why: "PCL kendi radar yayını yapmadığından klasik ES/EA etkisiz kalır; pasif ES yalnızca bistatik vericiyi görür, gizli alıcı açısı taktik rota planıyla aşılır."
+          },
+          {
+            name: "2. Bul",
+            what: "Düşman yoğun GNSS Spoofing (sahte uydu konumu) ve C2 veri bağı karıştırması başlatır; aynı anda refakatçinin mevcut ofset ve blanking ayarları test edilir.",
+            why: "Saf INS/RTB otonomisi GNSS sapmasını algılayıp uydu verisini reddeder; hatalı geometride (arka/alt ofset veya nulling kapalı) iç emniyet alarmları tetiklenir."
+          },
+          {
+            name: "3. Tanı",
+            what: "Bistatik 60–90° yan yansıma koridoru ve PCL verici kuleleri (FM/TV/GSM-5G) haritalanır; C2 kaybı durumunda görev güvenlik protokolü doğrulanır.",
+            why: "EA–ES Blanking (R01) kapalıysa ES kendi yayınımızla körleşir; nulling/notching kapalıysa ana uçağa elektromanyetik dost ateşi (R06) oluşur."
+          },
+          {
+            name: "4. Paylaş & Tepki",
+            what: "Ana uçak ve refakatçi bistatik/PCL gölge koridoruna kayar; C2 tamamen kesilirse refakatçi saf INS ile eve dönüşe (RTB) geçer ve düşme riskinde kripto sıfırlama (zeroization) uygular.",
+            why: "İleri IADS ortamında kaba güç karıştırma yerine taktik rota ayrımı, güvenli geometri (iz türbülansı dışı) ve otonom INS + zeroization hayati önemdedir."
+          },
+          {
+            name: "5. Sonuç",
+            what: "İç emniyet ihlali (EMC/Fratricide/İz Türbülansı) yoksa ve INS/RTB + zeroization aktifse platform güvenli biçimde görevini tamamlar veya üsse döner.",
+            why: "Bu senaryo, sistem mühendisliği tasarımındaki gizli güvenlik ve siber/seyir açıklarını canlı olarak sınar."
+          }
+        ]
+      }
+    ],
+
+    // ------------------------------------------------------------------------
+    // 8. 36 Aylık MIL-STD-1521B Takvimi & 11 Kapı (Blok 1: 9 + Blok 2: 2)
+    // ------------------------------------------------------------------------
+    gantt: {
+      totalMonths: 48,
+      bars: [
+        { id: "b1-req", track: "Blok 1", label: "Sistem Gereksinimleri & Tasarım (SRR → CDR)", start: 0, end: 18, color: "accent" },
+        { id: "b1-mfg", track: "Blok 1", label: "İmalat / P0 Yapısal / SIL-HIL Entegrasyon", start: 19, end: 25, color: "amber" },
+        { id: "b1-flt", track: "Blok 1", label: "Paralel Uçuş Testi [P1 20–25 + P2 15–20 + son 2–3 çapraz sorti]", start: 27, end: 33, color: "green" },
+        { id: "b1-qual", track: "Blok 1", label: "Denetim & Kalifikasyon (FCA → FQR)", start: 33, end: 36, color: "navy" },
+        { id: "b2-des", track: "Blok 2", label: "Blok 2 Modüler Burun (Delta-PDR & Delta-CDR)", start: 24, end: 33, color: "teal" },
+        { id: "b2-tst", track: "Blok 2", label: "Blok 2 Burun İmalat, Blind-Mate & Delta-FQR", start: 33, end: 48, color: "teal" }
+      ],
+      gates: [
+        {
+          id: "G01", code: "SRR", name: "Sistem Gereksinimleri Gözden Geçirmesi (SRR)", block: "Blok 1", month: 3, monthLabel: "Ay 3",
+          criteria: [
+            "335–460 kt ve ≥30.000 ft (tercihen 37.000 ft) zarf gereksinimlerinin dondurulması",
+            "Sorti bazlı ~80–100 kg / 1,5–2,0 kW SWaP-C bütçesi, min. %15 ağırlık ve %20 güç-soğutma marjı onayı",
+            "Silahsız sınır ve ana uçak öz koruma kırmızı çizgisinin sözleşmeye bağlanması"
+          ],
+          standards: ["MIL-STD-1521B", "MIL-STD-882E"]
+        },
+        {
+          id: "G02", code: "SDR", name: "Sistem Tasarım Gözden Geçirmesi (SDR)", block: "Blok 1", month: 6, monthLabel: "Ay 6",
+          criteria: [
+            "Ortak refakatçi gövdesi (1,5–2,5 ton, 15–25 kN) ve Blok 1-B dış pilon mimarisinin seçimi",
+            "MOTS görev yükü arayüzlerinin (ES, EA, EO/IR, SAR/GMTI, Öz Koruma, Link 16) belirlenmesi",
+            "P1 (ISR) ve P2 (EH) asimetrik görev yükü + balast stratejisinin onayı (K1)"
+          ],
+          standards: ["MIL-STD-1521B", "MIL-HDBK-1763", "STANAG 4586"]
+        },
+        {
+          id: "G03", code: "SSR", name: "Yazılım Belirtim Gözden Geçirmesi (SSR)", block: "Blok 1", month: 8, monthLabel: "Ay 8",
+          criteria: [
+            "Uçuş kontrol, saf INS/RTB otonomi ve kripto sıfırlama (zeroization) yazılım isterleri",
+            "EA–ES Blanking zaman/frekans paylaşım protokolü (R01) ve nulling/notching mantığı",
+            "Link 16 (STANAG 5516) ve YKİ (STANAG 4586) mesaj sözlüklerinin dondurulması"
+          ],
+          standards: ["MIL-STD-1521B", "DO-178C", "STANAG 4586", "STANAG 5516"]
+        },
+        {
+          id: "G04", code: "PDR", name: "Ön Tasarım Gözden Geçirmesi (PDR)", block: "Blok 1", month: 12, monthLabel: "Ay 12",
+          criteria: [
+            "CFD aerodinamik/sürükleme analizi, dış pilon yükleri ve 30–37k ft termal düşüş (R05) doğrulaması",
+            "Ön EMC/EMI anten yerleşimi ve ana uçak dost ateşi (R06) önleme analizi",
+            "Soft tooling (min. 5 gövde — K2) ve SIL/HIL test düzeneği tasarım onayı"
+          ],
+          standards: ["MIL-STD-1521B", "MIL-STD-461G", "MIL-STD-464D", "DO-254"]
+        },
+        {
+          id: "G05", code: "CDR", name: "Kritik Tasarım Gözden Geçirmesi (CDR)", block: "Blok 1", month: 18, monthLabel: "Ay 18",
+          criteria: [
+            "Gövde, pilon, kablaj ve soğutma üretim çizimlerinin %100 serbest bırakılması",
+            "P0 yapısal/yer/EMC test gövdesi + P1/P2 uçuş prototipi üretim hazırlığı",
+            "Ön uçuşa elverişlilik (MIL-HDBK-516C) ve sistem emniyeti (MIL-STD-882E) izlenebilirliği"
+          ],
+          standards: ["MIL-STD-1521B", "MIL-HDBK-516C", "MIL-STD-810H", "DO-178C", "DO-254"]
+        },
+        {
+          id: "G06", code: "TRR", name: "Test Hazırlık Gözden Geçirmesi (TRR)", block: "Blok 1", month: 25, monthLabel: "Ay 25",
+          criteria: [
+            "Ay 19–25 döneminde tamamlanan imalat, P0 statik/GVT yapısal testi ve kablolu RF / EMC oda doğrulaması",
+            "SIL/HIL laboratuvarında (10,0–16,0 M$ kesintisiz bütçe) yazılım ve blanking senaryolarının geçilmesi",
+            "35–45 sortilik uçuş test kartlarının ve yer kontrol emniyet prosedürlerinin onayı (K4)"
+          ],
+          standards: ["MIL-STD-1521B", "MIL-STD-461G", "MIL-STD-464D", "MIL-STD-810H"]
+        },
+        {
+          id: "G07", code: "FRR", name: "Uçuş Hazırlık Gözden Geçirmesi (FRR)", block: "Blok 1", month: 26, monthLabel: "Ay 26",
+          criteria: [
+            "P1 (ISR + balast) ve P2 (EH + balast) prototiplerinde motor çalıştırma, taksi ve RF bağışıklık testleri",
+            "Uçuş sonlandırma, saf INS/RTB yedekliliği ve iz türbülansı ofset limitlerinin sertifikasyonu",
+            "İlk uçuş ve paralel uçuş test kampanyası (Ay 27–33) uçuş izninin verilmesi"
+          ],
+          standards: ["MIL-STD-1521B", "MIL-HDBK-516C", "MIL-STD-882E"]
+        },
+        {
+          id: "G08", code: "FCA", name: "İşlevsel Konfigürasyon Denetimi (FCA)", block: "Blok 1", month: 34, monthLabel: "Ay 34",
+          criteria: [
+            "Paralel uçuş testinin tamamlanması: P1 (20–25 sorti) + P2 (15–20 sorti) + son 2–3 çapraz sorti",
+            "Canlı J/S burn-through daralması, blanking, nulling/notching ve Link 16 COP doğrulaması",
+            "Tüm SRR gereksinimlerinin test raporlarıyla birebir doğrulanması"
+          ],
+          standards: ["MIL-STD-1521B", "STANAG 5516", "MIL-HDBK-1763"]
+        },
+        {
+          id: "G09", code: "FQR", name: "Biçimsel Kalifikasyon Gözden Geçirmesi (FQR)", block: "Blok 1", month: 36, monthLabel: "Ay 36",
+          criteria: [
+            "Blok 1-B tam sistem kalifikasyonu ve fiziksel/işlevsel konfigürasyon temel çizgisinin kapatılması",
+            "Seri üretim teknik veri paketi (TDP), bakım/idame dokümantasyonu ve eğitim paketinin teslimi",
+            "36. ay itibarıyla operasyonel kabul ve Blok 2 delta hattına tam aktarım"
+          ],
+          standards: ["MIL-STD-1521B", "MIL-HDBK-516C", "MIL-STD-810H", "MIL-STD-882E"]
+        },
+        {
+          id: "G10", code: "Δ-PDR/CDR", name: "Blok 2 Delta-PDR & Delta-CDR (Modüler Burun)", block: "Blok 2", month: 30, monthLabel: "Ay 27–33",
+          criteria: [
+            "Aynı ortak gövdede dış podsuz <30 dk saha değişimli hızlı sök-tak burun mekanik/elektrik tasarımı",
+            "Kör bağlantı (blind-mate) güç, RF, soğutma ve veri konnektörü kalifikasyon tasarımı",
+            "ES/IRST keşif burnu ile EA karıştırma burnu için sıfır dış sürükleme (460 kt / 37.000 ft) CFD onayı"
+          ],
+          standards: ["MIL-STD-1521B", "MIL-STD-464D", "MIL-STD-810H", "DO-254"]
+        },
+        {
+          id: "G11", code: "Δ-TRR/FQR", name: "Blok 2 Delta-TRR/FRR & Delta-FQR", block: "Blok 2", month: 44, monthLabel: "Ay 40–48",
+          criteria: [
+            "2× Modüler Burun & IRST prototipinin yer titreşim, blind-mate tekrarlı sök-tak ve EMC testi",
+            "460 kt / 37.000 ft tam tanker zarfında uçuş doğrulaması ve IRST pasif tehdit tespiti",
+            "Ay 48 itibarıyla Blok 2-A modüler burun konfigürasyonunun biçimsel kalifikasyonu"
+          ],
+          standards: ["MIL-STD-1521B", "MIL-HDBK-516C", "MIL-STD-461G", "STANAG 4586"]
+        }
+      ]
+    },
+
+    // ------------------------------------------------------------------------
+    // 9. Bütçe & Tasarruf Kaldıraçları (M$ — Birebir Kilitli)
+    // ------------------------------------------------------------------------
+    budget: {
+      baseTotal: { hw: [22.2, 40.0], nre: [34.0, 54.0], total: [56.2, 94.0] },
+      optTotal: { hw: [17.7, 31.7], nre: [28.0, 43.5], total: [45.7, 75.2] },
+      savingsRange: [10.5, 18.8],
+      savingsPctRange: [18.7, 20.0],
+      levers: [
+        {
+          id: "k1",
+          code: "K1",
+          name: "Asimetrik Görev Yükü (P1 ISR / P2 EH + Balast)",
+          saving: [4.5, 8.3],
+          affects: "hw",
+          detail: "2 uçan prototipte tüm pahalı sensörleri çiftlemek yerine P1'e ISR + balast, P2'ye EH + balast takılır; son 2–3 çapraz sortiyle tam entegrasyon doğrulanır."
+        },
+        {
+          id: "k2",
+          code: "K2",
+          name: "Soft Tooling (Min. 5 Gövde Kapasiteli Kalıp)",
+          saving: [2.0, 3.5],
+          affects: "nre_tooling",
+          detail: "Prototip aşamasında yüksek maliyetli seri üretim çelik kalıpları yerine min. 5 gövde çıkarabilen kompozit soft tooling kullanılır."
+        },
+        {
+          id: "k4",
+          code: "K4",
+          name: "CFD + SIL/HIL + Kablolu RF + 35–45 Sorti Optimizasyonu",
+          saving: [4.0, 7.0],
+          affects: "nre_eng_test",
+          detail: "SIL/HIL bütçesi (10,0–16,0 M$) KESİNTİSİZ korunarak; CFD, kablolu RF ve P1/P2 paralel 35–45 sorti ile gövde mühendisliği ve uçuş test maliyeti düşürülür."
+        }
+      ],
+      rejectedLevers: [
+        { code: "K3", name: "Sivil motor / ticari YKİ kullanımı", reason: "Elendi — ITAR/ihracat kısıtı ve askeri uçuşa elverişlilik kalifikasyon riski." },
+        { code: "K5", name: "GFE / platform veya sensör kiralama", reason: "Elendi — Dış kurum takvim bağımlılığı 36 aylık kritik yolu kırar." },
+        { code: "K6", name: "P0 yapısal/EMC yer test gövdesinin iptali", reason: "Elendi — Uçan P1/P2 prototiplerinde yapısal hasar ve yüksek program kayıp riski." }
+      ],
+      blok2Option: {
+        id: "blok2",
+        name: "Opsiyonel Blok 2 — Modüler Burun & IRST (Ay 24–48)",
+        total: [12.0, 19.0],
+        breakdown: "Delta-NRE 8,0–12,0 M$ + 2× Modüler Burun & IRST 4,0–7,0 M$"
+      },
+      hwItems: [
+        { name: "Ortak Refakatçi Gövdesi", qty: "×2 (P1, P2)", opt: [4.0, 7.0], base: [4.0, 7.0] },
+        { name: "Turbofan İtki Sistemi (15–25 kN)", qty: "×2", opt: [2.4, 4.4], base: [2.4, 4.4] },
+        { name: "FCC / Temel Aviyonik Paketi", qty: "×2", opt: [1.2, 2.0], base: [1.2, 2.0] },
+        { name: "Link 16 + LOS/BLOS Veri Bağı", qty: "×2", opt: [1.4, 2.6], base: [1.4, 2.6] },
+        { name: "Harici Pasif ES/ELINT Podu", qty: "×2", opt: [2.0, 3.6], base: [2.0, 3.6] },
+        { name: "EO/IR Taret", qty: "×1 (Baz: ×2)", opt: [1.0, 1.8], base: [2.0, 3.6], k1Delta: [1.0, 1.8] },
+        { name: "Kompakt SAR/GMTI Radarı", qty: "×1 (Baz: ×2)", opt: [1.2, 2.2], base: [2.4, 4.4], k1Delta: [1.2, 2.2] },
+        { name: "Harici EA Karıştırma Podu (AESA)", qty: "×1 (Baz: ×2)", opt: [1.5, 2.8], base: [3.0, 5.6], k1Delta: [1.5, 2.8] },
+        { name: "Öz Koruma Paketi (RWR+Yönetici+Dağıtıcı)", qty: "×1 (Baz: ×2)", opt: [0.8, 1.5], base: [1.6, 3.0], k1Delta: [0.8, 1.5] },
+        { name: "P0 Yer / Yapısal / EMC Test Gövdesi", qty: "×1", opt: [1.2, 2.0], base: [1.2, 2.0] },
+        { name: "Yer Kontrol İstasyonu (YKİ · STANAG 4586)", qty: "×1", opt: [1.0, 1.8], base: [1.0, 1.8] }
+      ],
+      nreItems: [
+        { name: "Sistem Mühendisliği & Gövde Tasarımı", qty: "Blok 1 NRE", opt: [9.5, 14.5], base: [11.0, 17.0], lever: "k4" },
+        { name: "Yazılım & SIL/HIL Laboratuvarı (KESİNTİSİZ)", qty: "Blok 1 NRE", opt: [10.0, 16.0], base: [10.0, 16.0], lever: null },
+        { name: "Soft Tooling & İmalat Kalıpları", qty: "Min. 5 gövde", opt: [3.0, 4.5], base: [5.0, 8.0], lever: "k2" },
+        { name: "Yer, EMC & Uçuş Test Kampanyası (35–45 sorti)", qty: "P0 + P1 + P2", opt: [5.5, 8.5], base: [8.0, 13.0], lever: "k4" }
+      ],
+      benchmarks: [
+        {
+          name: "Optimize Blok 1 Programı (Tüm Geliştirme + 2 Uçan + P0 + YKİ)",
+          min: 45.7,
+          max: 75.2,
+          unit: "M$ (Program Toplamı)",
+          note: "NRE + 3 gövde + MOTS görev yükleri dahil komple 36 aylık program"
+        },
+        {
+          name: "EA-18G Growler (İnsanlı EH Savaş Uçağı)",
+          min: 67.0,
+          max: 90.0,
+          unit: "M$/uçak",
+          note: "Yalnızca tek bir insanlı uçak tedarik birim maliyeti"
+        },
+        {
+          name: "AN/ALQ-249 NGJ-MB (Harici Yeni Nesil Karıştırma Pod Seti)",
+          min: 45.4,
+          max: 45.4,
+          unit: "~45,4 M$/set",
+          note: "82 kW/pod RAT, ~544 kg/pod, 4 AESA/pod · 2 pod = 1 set (platform hariç)"
+        }
+      ]
+    },
+
+    // ------------------------------------------------------------------------
+    // 10. 18 Risk (R01–R18 · Başlangıç Ort. 11,7 → Artık Ort. 4,9 · %58,3 Azaltım)
+    // ------------------------------------------------------------------------
+    risks: [
+      { id: "R01", title: "EA–ES Öz-Körleşme ve Gövde İçi EMC/EMI Girişimi", cat: "EH / EMC", initL: 4, initI: 5, initScore: 20, resL: 2, resI: 4, resScore: 8, mitigation: "EA–ES Blanking zaman/frekans paylaşımı, anten fiziksel ayrımı, P0 EMC oda ve kablolu RF doğrulaması (MIL-STD-461G/464D)." },
+      { id: "R02", title: "Dış Pod Sürükleme Cezası ile 460 kt Tanker Zarfı Kaybı", cat: "Performans", initL: 4, initI: 4, initScore: 16, resL: 2, resI: 3, resScore: 6, mitigation: "PDR öncesi kapsamlı CFD optimizasyonu, düşük sürüklemeli pilon tasarımı ve Blok 2 dış podsuz modüler burun yolu." },
+      { id: "R03", title: "36 Aylık Program Takviminde MOTS Tedarik / Entegrasyon Gecikmesi", cat: "Takvim", initL: 3, initI: 5, initScore: 15, resL: 2, resI: 3, resScore: 6, mitigation: "K5 GFE bağımlılığının elenmesi, erken ICD dondurma (SDR/SSR) ve P1/P2 paralel uçuş test stratejisi." },
+      { id: "R04", title: "Görev Yükü Ağırlık Artışı ve SRR %15 Marjının Aşılması", cat: "SWaP-C", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "SRR'de %15 ağırlık marjı kilidi, sorti bazlı ~80–100 kg bütçe kontrolü ve P1/P2 asimetrik balast yönetimi." },
+      { id: "R05", title: "30–37.000 ft İrtifada Jeneratör Güç & Termal Soğutma Düşüşü", cat: "SWaP-C", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "%15–%35 irtifa düşüşü varsayımıyla ≥%20 net güç/soğutma marjı tasarımı ve yüksek irtifa çevre testi (MIL-STD-810H)." },
+      { id: "R06", title: "Ana Uçağa Elektromanyetik Dost Ateşi (Fratricide) ve İz Türbülansı", cat: "Emniyet", initL: 3, initI: 5, initScore: 15, resL: 1, resI: 4, resScore: 4, mitigation: "AESA ana uçak yönünde anten boşluğu (nulling), dost bant koruma (notching) ve önden/üstten/yanal ofset zorunluluğu." },
+      { id: "R07", title: "GNSS Spoofing ve C2 Veri Bağı Kesilmesi", cat: "Siber / Seyir", initL: 2, initI: 5, initScore: 10, resL: 1, resI: 4, resScore: 4, mitigation: "Saf INS tabanlı otonom eve dönüş (RTB), çoklu antenli CRPA/filtreleme ve kripto sıfırlama (zeroization)." },
+      { id: "R08", title: "HOJ/ARM Füzesinin Aktif EA Yayınını Takip Etmesi", cat: "Hayatta Kalma", initL: 2, initI: 5, initScore: 10, resL: 1, resI: 3, resScore: 3, mitigation: "Refakatçi Öz Koruma Paketi (RWR + çaff), otomatik blinking kaçınma profili, 2'li kol devralma ve Konf. D RF yemi." },
+      { id: "R09", title: "Link 16 TDMA Gecikmesi ile Son Saniye Tehdit Kaçırma Yanılgısı", cat: "Mimari", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "Öz koruma kırmızı çizgisi: RWR, MAWS, DIRCM ve çaff/flare ana uçakta kalır; Link 16 yalnızca COP/rota paylaşımıdır." },
+      { id: "R10", title: "Çoklu Tehditte AESA Hüzme Bölme Kaynaklı ERP/Burn-Through Düşüşü", cat: "EH Etkinlik", initL: 3, initI: 3, initScore: 9, resL: 2, resI: 2, resScore: 4, mitigation: "Tehdit önceliklendirme algoritması, ileri ofset ile J/S iyileştirmesi ve kritik görevlerde 2'li refakatçi kolu." },
+      { id: "R11", title: "P0 Yapısal/Titreşim/Flutter ve Dış Pilon Ayrılma Emniyeti", cat: "Yapısal", initL: 3, initI: 3, initScore: 9, resL: 1, resI: 3, resScore: 3, mitigation: "K6 iptal edilerek P0 yer test gövdesinin korunması, yer titreşim testi (GVT) ve MIL-HDBK-1763 yük uyumu." },
+      { id: "R12", title: "Alçak İrtifa Kamikaze Sürüsü (RF/GNSS ve Otonom AI/Fiber-Optik)", cat: "Tehdit", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "3A için C-UAS podu/burnu, 3B için Mikro-Doppler (0,01 m²) + Blok 2 IRST ve yer C-UAS ağıyla Link 16 entegrasyonu / pas geçirme." },
+      { id: "R13", title: "İleri IADS (Bistatik 60–90° SAM & Pasif Radar PCL) Tespiti", cat: "Tehdit", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "2'li kol TDOA/FDOA pasif konumlama, görev öncesi FM/TV/GSM-5G PCL gölge rota planlaması." },
+      { id: "R14", title: "Yazılım/Otonomi Sertifikasyon Yükü (DO-178C / DO-254)", cat: "Yazılım", initL: 3, initI: 3, initScore: 9, resL: 2, resI: 2, resScore: 4, mitigation: "Uçuş kritik çekirdek ile görev yazılımının donanımsal ayrımı ve kesintisiz SIL/HIL doğrulama bütçesi." },
+      { id: "R15", title: "P1 / P2 Asimetrik Yükte Ağırlık Merkezi (CG) ve Çapraz Entegrasyon", cat: "Test", initL: 3, initI: 3, initScore: 9, resL: 2, resI: 2, resScore: 4, mitigation: "Kütlesel eşdeğer balast blokları, ortak kablaj demeti ve uçuş testinin sonunda 2–3 çapraz konfigürasyon sortisi." },
+      { id: "R16", title: "Soft Tooling (K2) Üretim Toleransı ve Yüzey Kalitesi Sapması", cat: "Üretim", initL: 2, initI: 4, initScore: 8, resL: 1, resI: 3, resScore: 3, mitigation: "Lazer taramalı kalıp kontrolü, min. 5 gövdelik doğrulanmış kompozit kürleme prosedürü." },
+      { id: "R17", title: "Blok 2 Blind-Mate Modüler Burun Konnektör Güvenilirliği (<30 dk)", cat: "Blok 2", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "Blok 2'nin Ay 24–48 delta programına ayrılması, tekrarlı sök-tak ve çevresel sızdırmazlık testleri." },
+      { id: "R18", title: "Program Bütçesi Aşımı ve İhracat/Tedarik Maliyet Dalgalanması", cat: "Maliyet", initL: 3, initI: 3, initScore: 9, resL: 1, resI: 3, resScore: 3, mitigation: "K1, K2 ve K4 kaldıraçlarıyla 10,5–18,8 M$ (%18,7–%20,0) tasarruf ve K3 ITAR riskinin erken elenmesi." }
+    ]
+  };
+
+  window.EscortApp.DATA = DATA;
+})();

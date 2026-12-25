@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Silahsız Refakatçi Elektronik Harp (EH) Destek İHA'sı — MIL-STD-1521B Ön Tasarım, Sistem Mühendisliği Hesaplama Motoru ve Canlı Görev Simülatörü">
+  <title>Silahsız Refakatçi EH Destek İHA'sı — MIL-STD-1521B Ön Tasarım &amp; Görev Simülatörü</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f4c81'/%3E%3Cpath d='M26 16l-9-3-5-8h-2l2 8-5 1-3-3h-1l1 5-1 5h1l3-3 5 1-2 8h2l5-8z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="data.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="simulation.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <!-- Hamburger Drawer Backdrop -->
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+  <!-- Left Navigation Drawer -->
+  <aside id="nav-drawer" class="nav-drawer" aria-label="Sayfa Navigasyonu" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <span class="brand-code">MIL-STD-1521B</span>
+        <strong class="brand-title">Refakatçi EH İHA</strong>
+        <span class="brand-sub">Ön Tasarım &amp; Görev Simülasyonu</span>
+      </div>
+      <button id="btn-close-drawer" class="icon-btn" type="button" aria-label="Menüyü kapat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="drawer-nav">
+      <button class="nav-item active" type="button" data-page="page-1">
+        <span class="nav-num">01</span>
+        <span class="nav-text">
+          <strong>Sistem Mimarisi &amp; Sunum Şeması</strong>
+          <small>Görev paylaşımı, ISR/EH zinciri, 4 konfigürasyon</small>
+        </span>
+      </button>
+      <button class="nav-item" type="button" data-page="page-2">
+        <span class="nav-num">02</span>
+        <span class="nav-text">
+          <strong>Ön Tasarım &amp; Hesaplama Stüdyosu</strong>
+          <small>Zarf, SWaP-C, Burn-Through, EMC &amp; Emniyet</small>
+        </span>
+      </button>
+      <button class="nav-item" type="button" data-page="page-3">
+        <span class="nav-num">03</span>
+        <span class="nav-text">
+          <strong>Görsel Görev &amp; Tehdit Simülatörü</strong>
+          <small>2B Taktik + Dikey Profil · 5 Tehdit Senaryosu</small>
+        </span>
+      </button>
+      <button class="nav-item" type="button" data-page="page-4">
+        <span class="nav-num">04</span>
+        <span class="nav-text">
+          <strong>Takvim, Bütçe &amp; 5×5 Risk Paneli</strong>
+          <small>11 Kapı Gantt, Kaldıraçlar, R01–R18 Matrisi</small>
+        </span>
+      </button>
+      <button class="nav-item" type="button" data-page="page-5">
+        <span class="nav-num">05</span>
+        <span class="nav-text">
+          <strong>Tasarım Özeti &amp; Brifing Raporu</strong>
+          <small>5 Senaryo Karnesi, PDF Baskı &amp; JSON Aktarım</small>
+        </span>
+      </button>
+    </nav>
+
+    <div class="drawer-footer">
+      <div class="drawer-meta-row">
+        <span>Kapsam</span>
+        <strong>Silahsız · MOTS · Jet Ortak Gövde</strong>
+      </div>
+      <div class="drawer-meta-row">
+        <span>Kırmızı Çizgi</span>
+        <strong>Öz Koruma Ana Uçakta Kalır</strong>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Sticky Top Status Bar -->
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <button id="btn-open-drawer" class="hamburger-btn" type="button" aria-label="Menüyü aç" aria-expanded="false" aria-controls="nav-drawer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <span class="hamburger-label">Menü</span>
+      </button>
+      <div class="topbar-title-group">
+        <span class="topbar-kicker">SİLAHSIZ REFAKATÇİ EH DESTEK İHA'SI</span>
+        <span id="topbar-page-title" class="topbar-page-title">01 · Sistem Mimarisi &amp; Sunum Şeması</span>
+      </div>
+    </div>
+
+    <!-- Active Design Summary Strip -->
+    <div class="summary-strip" aria-label="Aktif Tasarım Özet Şeridi">
+      <div class="strip-item">
+        <span class="strip-label">Ana Uçak</span>
+        <strong id="strip-aircraft">KC-135R Tanker</strong>
+      </div>
+      <div class="strip-divider"></div>
+      <div class="strip-item">
+        <span class="strip-label">Konfigürasyon</span>
+        <strong id="strip-config">Blok 1-B (Pod Taşıyan)</strong>
+      </div>
+      <div class="strip-divider"></div>
+      <div class="strip-item">
+        <span class="strip-label">Kol</span>
+        <strong id="strip-formation">1'li Kol</strong>
+      </div>
+      <div class="strip-divider"></div>
+      <div class="strip-item">
+        <span class="strip-label">Uygunluk</span>
+        <span id="strip-verdict" class="status-badge status-ok">UYGUN</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button id="btn-theme-toggle" class="theme-toggle-btn" type="button" title="Açık (Sunum) / Koyu (Kontrol Odası) Tema">
+        <span id="theme-icon" aria-hidden="true">☀</span>
+        <span id="theme-label">Açık · Sunum</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="app-main" class="app-main">
+
+    <!-- ==================== SAYFA 1: SİSTEM MİMARİSİ & SUNUM ŞEMASI ==================== -->
+    <section id="page-1" class="page-view active" aria-labelledby="p1-heading">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">SAYFA 01 · KONSEPT VE GÖREV MİMARİSİ</p>
+          <h1 id="p1-heading">Sistem Mimarisi &amp; Sunum Şeması</h1>
+          <p class="page-lead">Yüksek değerli tanker ve nakliye uçakları için silahsız, ortak jet gövdeli refakatçi elektronik harp destek mimarisi.</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" type="button" data-goto="page-2">Ön Tasarım Stüdyosuna Geç →</button>
+          <button class="btn btn-primary" type="button" data-goto="page-3">Canlı Simülatörü Aç →</button>
+        </div>
+      </div>
+
+      <!-- 1.1 Mission Sharing & Self-Protection Red Line -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>1. Görev Paylaşımı &amp; Öz Koruma Kırmızı Çizgisi</h2>
+            <p class="panel-sub">Ana uçak ile refakatçi platform arasındaki taktik ayrım ve Link 16 gecikme sınırı — bölgelere tıklayarak inceleyin.</p>
+          </div>
+          <span class="status-badge status-fail">KIRMIZI ÇİZGİ: SON SANİYE ÖZ KORUMA DEVREDİLEMEZ</span>
+        </div>
+
+        <div class="mission-share-grid">
+          <div class="svg-stage" id="svg-mission-share-wrap">
+            <!-- Rendered interactively by app.js -->
+          </div>
+          <div class="zone-cards-col" id="zone-cards-container">
+            <!-- 3 clickable zone cards rendered by app.js -->
+          </div>
+        </div>
+      </article>
+
+      <!-- 1.2 ISR & EW Chain Flow Diagram -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>2. Temel ISR &amp; EH Zinciri Akış Diyagramı</h2>
+            <p class="panel-sub">Adımlara tıklayın veya anlatım turunu başlatın: Dinle (pasif) → Bul (dar alan) → Tanı (optik) → Paylaş (ortak resim).</p>
+          </div>
+          <div class="inline-controls">
+            <button id="btn-chain-prev" class="btn btn-sm btn-secondary" type="button">← Önceki</button>
+            <button id="btn-chain-play" class="btn btn-sm btn-primary" type="button">Zinciri Adım Adım Anlat</button>
+            <button id="btn-chain-next" class="btn btn-sm btn-secondary" type="button">Sonraki →</button>
+          </div>
+        </div>
+
+        <div class="chain-steps-bar" id="chain-steps-bar" role="tablist" aria-label="ISR ve EH Zinciri Adımları">
+          <!-- 4 steps rendered by app.js -->
+        </div>
+
+        <div class="chain-detail-grid">
+          <div class="svg-stage" id="svg-airframe-wrap">
+            <!-- Interactive orthographic airframe SVG highlighting active subsystem -->
+          </div>
+          <div class="chain-narration-card" id="chain-narration-card">
+            <!-- Dynamic narration card -->
+          </div>
+        </div>
+      </article>
+
+      <!-- 1.3 Four Configurations Comparison -->
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>3. Dört Konfigürasyon Karşılaştırması</h2>
+            <p class="panel-sub">Aynı ortak refakatçi gövdesi üzerinde Blok 1 podlu mimari, Blok 2 modüler burun ve yedek/tamamlayıcı konseptler.</p>
+          </div>
+        </div>
+
+        <div class="config-cards-grid" id="config-cards-grid">
+          <!-- 4 SVG silhouette cards rendered by app.js -->
+        </div>
+
+        <div class="table-wrap mt-16">
+          <table class="data-table" id="config-compare-table">
+            <thead>
+              <tr>
+                <th>Konfigürasyon</th>
+                <th>Platform &amp; Zarf</th>
+                <th>Görev Yükü Mimarisi</th>
+                <th>Sürükleme &amp; Dönüşüm</th>
+                <th>Rol / Öncelik</th>
+              </tr>
+            </thead>
+            <tbody id="config-compare-tbody">
+              <!-- Populated by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== SAYFA 2: ÖN TASARIM & SİSTEM MÜHENDİSİ HESAPLAMA STÜDYOSU ==================== -->
+    <section id="page-2" class="page-view" aria-labelledby="p2-heading">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">SAYFA 02 · SİSTEM MÜHENDİSLİĞİ PARAMETRE &amp; FİZİBİLİTE MOTORU</p>
+          <h1 id="p2-heading">Ön Tasarım &amp; Sistem Mühendisi Hesaplama Stüdyosu</h1>
+          <p class="page-lead">Korunan ana uçaktan türetilen zorunlu gereksinimleri tasarım parametreleriyle karşılaştırın; değişiklikler anında Simülatör ve Rapor sayfalarına yansır.</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-primary" type="button" data-goto="page-3">Bu Tasarımı Simüle Et →</button>
+          <button class="btn btn-secondary" type="button" data-goto="page-5">Brifing Raporu →</button>
+        </div>
+      </div>
+
+      <!-- Preset Toolbar -->
+      <div class="preset-bar" aria-label="Hazır Tasarım Ön Ayarları">
+        <span class="preset-bar-label">Hazır Ön Ayarlar:</span>
+        <div class="preset-buttons" id="preset-buttons">
+          <button class="preset-btn active" type="button" data-preset="b1_full">Blok 1 Tam Paket</button>
+          <button class="preset-btn" type="button" data-preset="b1_p1">Blok 1 P1 ISR</button>
+          <button class="preset-btn" type="button" data-preset="b1_p2">Blok 1 P2 EH</button>
+          <button class="preset-btn" type="button" data-preset="b2_nose">Blok 2 Modüler Burun</button>
+          <button class="preset-btn" type="button" data-preset="conf_c">Konfigürasyon C Kıyas</button>
+        </div>
+      </div>
+
+      <!-- 3-Column Engineering Studio -->
+      <div class="studio-grid">
+        <!-- Column 1: Derived Requirements (Read-Only) -->
+        <section class="studio-col" aria-label="Korunan Ana Uçak Gereksinimleri">
+          <div class="col-header">
+            <span class="col-badge">SÜTUN 1 · SALT OKUNUR</span>
+            <h2>Korunan Ana Uçaktan Türetilen Gereksinimler</h2>
+          </div>
+
+          <div class="card">
+            <label class="field-label" for="select-aircraft">Korunan Ana Uçak Seçimi</label>
+            <div class="aircraft-selector" id="aircraft-selector" role="radiogroup" aria-label="Korunan ana uçak">
+              <button type="button" class="ac-btn active" data-aircraft="kc135r">KC-135R Tanker</button>
+              <button type="button" class="ac-btn" data-aircraft="a400m">A400M Nakliye</button>
+              <button type="button" class="ac-btn" data-aircraft="c130">C-130 Nakliye</button>
+            </div>
+            <div id="aircraft-profile-box" class="req-profile-box mt-12">
+              <!-- Populated dynamically by app.js -->
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Kilitli Hedef Zarf &amp; SRR Marjları</h3>
+            <dl class="spec-list">
+              <div>
+                <dt>Refakatçi Hız Zarfı</dt>
+                <dd><strong>335–460 kt</strong></dd>
+              </div>
+              <div>
+                <dt>Refakatçi İrtifa Tavanı</dt>
+                <dd><strong>≥30.000 ft</strong> (tercihen 37.000 ft)</dd>
+              </div>
+              <div>
+                <dt>Sorti Bazlı SWaP-C Hedefi</dt>
+                <dd><strong>~80–100 kg / 1,5–2,0 kW</strong></dd>
+              </div>
+              <div>
+                <dt>Minimum Ağırlık Marjı (SRR)</dt>
+                <dd><strong>≥ %15</strong></dd>
+              </div>
+              <div>
+                <dt>Min. Güç &amp; Soğutma Marjı</dt>
+                <dd><strong>≥ %20</strong> (irtifa düşüşü sonrası)</dd>
+              </div>
+              <div>
+                <dt>İz Türbülansı Kuralı (R06)</dt>
+                <dd><strong>Önden, üstten ve yanal ofset zorunlu</strong></dd>
+              </div>
+            </dl>
+            <div class="callout callout-info mt-12">
+              <strong>Kırmızı Çizgi Kuralı:</strong> RWR, MAWS, DIRCM ve çaff/flare ana uçakta kalır; refakatçi platform silahsızdır.
+            </div>
+          </div>
+        </section>
+
+        <!-- Column 2: Systems Engineer Parameters -->
+        <section class="studio-col" aria-label="Sistem Mühendisi Tasarım Parametreleri">
+          <div class="col-header">
+            <span class="col-badge">SÜTUN 2 · ETKİLEŞİMLİ GİRDİLER</span>
+            <h2>Sistem Mühendisi Tasarım Parametreleri</h2>
+          </div>
+
+          <!-- Group A: Configuration & Formation -->
+          <div class="card">
+            <div class="card-head-with-why">
+              <h3>A. Konfigürasyon &amp; Kol Yapısı</h3>
+              <button type="button" class="why-toggle" data-why="why-config" aria-expanded="false">Neden belirlenir?</button>
+            </div>
+            <div id="why-config" class="why-box" hidden>
+              Dış pod taşıyan Blok 1-B en düşük takvim/maliyet riskini verirken dış sürükleme cezası yaratır; Blok 2-A modüler burun dış sürüklemeyi sıfırlayarak tam 460 kt / 37.000 ft tanker zarfını açar. 2'li kol, çok eksenli saldırı ve HOJ/ARM kaçınmasında kesintisiz şemsiye ile TDOA/FDOA pasif konumlama sağlar.
+            </div>
+
+            <div class="form-row-2">
+              <div class="field-group">
+                <label class="field-label" for="inp-config">Platform Konfigürasyonu</label>
+                <select id="inp-config" class="form-select">
+                  <option value="blok1b">Blok 1-B (Jet, Pod Taşıyan)</option>
+                  <option value="blok2a">Blok 2-A (Jet, Modüler Burun)</option>
+                  <option value="confc">Konfigürasyon C (Turboprop İHA + Pod)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="inp-proto-mode">Prototip / Yük Modu</label>
+                <select id="inp-proto-mode" class="form-select">
+                  <option value="full">Tam Paket (Operasyonel)</option>
+                  <option value="p1">P1 ISR + Balast (Asimetrik)</option>
+                  <option value="p2">P2 EH + Balast (Asimetrik)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row-2 mt-10">
+              <div class="field-group">
+                <label class="field-label" for="inp-formation">Kol Sayısı</label>
+                <select id="inp-formation" class="form-select">
+                  <option value="1">1'li Refakatçi (Tek Platform)</option>
+                  <option value="2">2'li Refakatçi Kolu (TDOA/FDOA)</option>
+                </select>
+              </div>
+              <div class="field-group toggle-field">
+                <label class="toggle-row" for="inp-decoy">
+                  <input type="checkbox" id="inp-decoy">
+                  <span>Konfigürasyon D — Harcanabilir RF Yemi</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group B: Airframe, Propulsion & Power -->
+          <div class="card">
+            <div class="card-head-with-why">
+              <h3>B. Gövde, İtki &amp; Güç/Soğutma (R05)</h3>
+              <button type="button" class="why-toggle" data-why="why-airframe" aria-expanded="false">Neden belirlenir?</button>
+            </div>
+            <div id="why-airframe" class="why-box" hidden>
+              Ortak refakatçi gövdesi 1,5–2,5 ton MTOW ve 15–25 kN turbofan sınıfında seçilerek tanker hız zarfına erişir. 30–37 bin ft irtifada seyrek hava nedeniyle jeneratör ve hava soğutması %15–%35 düşüş (R05) yaşar; sistem mühendisi bu kayıp sonrası dahi ≥%20 güç ve soğutma marjı garanti etmelidir.
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="inp-mtow">MTOW (Azami Kalkış Ağırlığı)</label>
+                <output id="out-mtow" class="mono-val">2,0 ton</output>
+              </div>
+              <input id="inp-mtow" type="range" min="1.5" max="2.5" step="0.1" value="2.0">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="inp-thrust">Turbofan İtki</label>
+                <output id="out-thrust" class="mono-val">21,0 kN</output>
+              </div>
+              <input id="inp-thrust" type="range" min="15" max="25" step="0.5" value="21">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="inp-gen-power">Jeneratör Nominal Gücü</label>
+                <output id="out-gen-power" class="mono-val">3,8 kW</output>
+              </div>
+              <input id="inp-gen-power" type="range" min="2.0" max="5.0" step="0.1" value="3.8">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="inp-alt-derate">30–37k ft İrtifa Güç/Soğutma Düşüşü (R05)</label>
+                <output id="out-alt-derate" class="mono-val">%25</output>
+              </div>
+              <input id="inp-alt-derate" type="range" min="15" max="35" step="1" value="25">
+            </div>
+
+            <div class="form-row-2">
+              <div class="slider-group">
+                <div class="slider-head">
+                  <label for="inp-payload-cap">Görev Yükü Kapasitesi</label>
+                  <output id="out-payload-cap" class="mono-val">155 kg</output>
+                </div>
+                <input id="inp-payload-cap" type="range" min="90" max="200" step="5" value="155">
+              </div>
+              <div class="slider-group">
+                <div class="slider-head">
+                  <label for="inp-cool-cap">Soğutma Kapasitesi</label>
+                  <output id="out-cool-cap" class="mono-val">3,8 kW</output>
+                </div>
+                <input id="inp-cool-cap" type="range" min="1.5" max="5.0" step="0.1" value="3.8">
+              </div>
+            </div>
+          </div>
+
+          <!-- Group C: MOTS Payloads -->
+          <div class="card">
+            <div class="card-head-with-why">
+              <h3>C. MOTS Görev Yükü Seçimi</h3>
+              <button type="button" class="why-toggle" data-why="why-payloads" aria-expanded="false">Neden belirlenir?</button>
+            </div>
+            <div id="why-payloads" class="why-box" hidden>
+              Standart MOTS alt sistem türleri ile geliştirme süresi 36 ayda tutulur. ES pasif dinleme, SAR/GMTI dar alan tespiti, EO/IR optik teşhis ve EA aktif karıştırma sağlar. AESA hüzme bölme sayısı arttıkça hedef başına ERP düşer; anten boşluğu (nulling) ve dost bant koruma (notching) ana uçağa elektromanyetik dost ateşini engeller.
+            </div>
+
+            <div class="payload-list">
+              <label class="payload-item">
+                <input type="checkbox" id="pl-es" checked>
+                <span class="payload-info">
+                  <strong>Harici Pasif ES/ELINT Podu</strong>
+                  <small>30 kg · 400 W · Erken pasif uyarı &amp; yayın konumlama</small>
+                </span>
+              </label>
+
+              <div class="payload-item-block">
+                <label class="payload-item">
+                  <input type="checkbox" id="pl-ea" checked>
+                  <span class="payload-info">
+                    <strong>Harici EA Karıştırma Podu (AESA)</strong>
+                    <small>45 kg · 1,1 kW · Aktif radar/tehdit karıştırma</small>
+                  </span>
+                </label>
+                <div class="payload-subcontrols" id="ea-subcontrols">
+                  <div class="sub-inline">
+                    <label for="inp-ea-beams">AESA Hüzme Bölme Sayısı</label>
+                    <select id="inp-ea-beams" class="form-select form-select-sm">
+                      <option value="1">1 Hüzme (Tam ERP · %100)</option>
+                      <option value="2">2 Hüzme (Bölünmüş · -3 dB)</option>
+                      <option value="3">3 Hüzme (Çoklu · -4,8 dB)</option>
+                      <option value="4">4 Hüzme (Yaygın · -6 dB)</option>
+                    </select>
+                  </div>
+                  <label class="toggle-row-sm" for="inp-ea-nulling">
+                    <input type="checkbox" id="inp-ea-nulling" checked>
+                    <span>Ana uçak yönü anten boşluğu (nulling) + dost bant koruma (notching)</span>
+                  </label>
+                </div>
+              </div>
+
+              <label class="payload-item">
+                <input type="checkbox" id="pl-eoir" checked>
+                <span class="payload-info">
+                  <strong>EO/IR Taret</strong>
+                  <small>15 kg · 250 W · Optik/termal teşhis &amp; pusu taraması</small>
+                </span>
+              </label>
+
+              <div class="payload-item-block">
+                <label class="payload-item">
+                  <input type="checkbox" id="pl-sar" checked>
+                  <span class="payload-info">
+                    <strong>Kompakt SAR/GMTI Radarı</strong>
+                    <small>22 kg · 350 W · Dar alan yer/hava hareketli hedef tespiti</small>
+                  </span>
+                </label>
+                <div class="payload-subcontrols" id="sar-subcontrols">
+                  <label class="toggle-row-sm" for="inp-micro-doppler">
+                    <input type="checkbox" id="inp-micro-doppler" checked>
+                    <span>Mikro-Doppler modu (0,01 m² küçük İHA/pervane tespiti)</span>
+                  </label>
+                </div>
+              </div>
+
+              <label class="payload-item">
+                <input type="checkbox" id="pl-selfprot" checked>
+                <span class="payload-info">
+                  <strong>Öz Koruma Paketi (Refakatçi İHA)</strong>
+                  <small>12 kg · 200 W · RWR + EH Yöneticisi + Dağıtıcı (çaff)</small>
+                </span>
+              </label>
+
+              <div class="payload-item-block">
+                <label class="payload-item">
+                  <input type="checkbox" id="pl-cuas">
+                  <span class="payload-info">
+                    <strong>Opsiyonel C-UAS Karıştırma Podu / Blok 2 Burnu</strong>
+                    <small>25 kg · 600 W · ISM/C2 (433/900 MHz, 1.2/2.4/5.8 GHz) + GNSS L1/L2/L5</small>
+                  </span>
+                </label>
+              </div>
+
+              <div class="payload-item-block base-avionics">
+                <div class="payload-item-static">
+                  <span class="badge-locked">TEMEL AVİYONİK</span>
+                  <span class="payload-info">
+                    <strong>Link 16 + LOS/BLOS Veri Bağı</strong>
+                    <small>Ortak resim (COP) ve rota paylaşımı · gövde temel aviyoniğine dahildir</small>
+                  </span>
+                </div>
+                <div class="payload-subcontrols">
+                  <label class="toggle-row-sm" for="inp-ins-zero">
+                    <input type="checkbox" id="inp-ins-zero" checked>
+                    <span>Saf INS/RTB otonomi + kripto sıfırlama (zeroization)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group D: Escort Geometry & EMC -->
+          <div class="card">
+            <div class="card-head-with-why">
+              <h3>D. Refakat Geometrisi &amp; EMC Blanking</h3>
+              <button type="button" class="why-toggle" data-why="why-geom" aria-expanded="false">Neden belirlenir?</button>
+            </div>
+            <div id="why-geom" class="why-box" hidden>
+              İleri, yanal ve pozitif irtifa ofseti; refakatçiyi ağır ana uçağın yıkıcı iz türbülansından (R06) çıkarır, tehdit radarına daha yakın konumlanarak J/S kazancını artırır ve EA yan hüzmelerinin ana uçağa çarpma riskini azaltır. EA–ES Blanking zaman paylaşımı olmadan iki pod birlikte çalışırsa ES alıcısı kendi EA yayınımızla körleşir (R01).
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="inp-fwd-offset">İleri Ofset (Ana Uçağa Göre)</label>
+                <output id="out-fwd-offset" class="mono-val">+18 km</output>
+              </div>
+              <input id="inp-fwd-offset" type="range" min="-5" max="40" step="1" value="18">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="inp-lat-offset">Yanal Ofset</label>
+                <output id="out-lat-offset" class="mono-val">6 km</output>
+              </div>
+              <input id="inp-lat-offset" type="range" min="0" max="20" step="1" value="6">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="inp-alt-offset">İrtifa Ofseti</label>
+                <output id="out-alt-offset" class="mono-val">+2.000 ft</output>
+              </div>
+              <input id="inp-alt-offset" type="range" min="-3000" max="5000" step="500" value="2000">
+            </div>
+
+            <label class="toggle-row mt-10" for="inp-blanking">
+              <input type="checkbox" id="inp-blanking" checked>
+              <span>EA–ES Blanking &amp; Frekans/Zaman Paylaşımı (R01)</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Column 3: Live Engineering Calculations & Compliance -->
+        <section class="studio-col" aria-label="Canlı Hesaplama ve Uygunluk Sonuçları">
+          <div class="col-header">
+            <span class="col-badge">SÜTUN 3 · CANLI HESAPLAMA MOTORU</span>
+            <h2>Uygunluk &amp; Fizibilite Sonuçları</h2>
+          </div>
+
+          <div id="overall-verdict-banner" class="verdict-banner verdict-ok">
+            <!-- Populated by app.js -->
+          </div>
+
+          <div id="calc-cards-container" class="calc-cards-stack">
+            <!-- 5 live calculation cards with collapsible formula breakdowns rendered by app.js -->
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ==================== SAYFA 3: GÖRSEL GÖREV & TEHDİT SİMÜLATÖRÜ ==================== -->
+    <section id="page-3" class="page-view" aria-labelledby="p3-heading">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">SAYFA 03 · CANLI ÇİFT GÖRÜNÜMLÜ TAKTİK SİMÜLASYON</p>
+          <h1 id="p3-heading">Görsel Görev &amp; Tehdit Simülatörü</h1>
+          <p class="page-lead">Sayfa 2'deki aktif tasarım verilerini doğrudan kullanır; hız, sensör, C-UAS, kol sayısı veya geometri eksikse sahnede canlı olarak başarısız olur.</p>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn btn-secondary" type="button" data-goto="page-2">← Parametreleri Düzenle</button>
+          <button class="btn btn-primary" type="button" data-goto="page-5">5 Senaryo Karnesi →</button>
+        </div>
+      </div>
+
+      <!-- Scenario Selector Tabs -->
+      <div class="scenario-tabs" id="scenario-tabs" role="tablist" aria-label="Görev ve Tehdit Senaryoları">
+        <!-- 5 scenario buttons populated by app.js -->
+      </div>
+
+      <!-- Scenario Contextual Options Bar (e.g., Scenario 3A/3B & Ground C-UAS) -->
+      <div id="scenario-options-bar" class="scenario-options-bar" hidden>
+        <!-- Dynamic scenario-specific controls -->
+      </div>
+
+      <!-- Main Simulator Workspace -->
+      <div class="sim-layout">
+        <div class="sim-canvas-col">
+          <!-- Playback Controls -->
+          <div class="sim-toolbar">
+            <div class="sim-btn-group">
+              <button id="sim-btn-play" class="btn btn-sm btn-primary" type="button">▶ Oynat</button>
+              <button id="sim-btn-reset" class="btn btn-sm btn-secondary" type="button">↺ Sıfırla</button>
+              <button id="sim-btn-prev" class="btn btn-sm btn-secondary" type="button">← Önceki Adım</button>
+              <button id="sim-btn-next" class="btn btn-sm btn-secondary" type="button">Sonraki Adım →</button>
+            </div>
+            <div class="sim-speed-group" role="group" aria-label="Oynatma hızı">
+              <span>Hız:</span>
+              <button type="button" class="speed-btn" data-speed="0.5">0.5×</button>
+              <button type="button" class="speed-btn active" data-speed="1">1×</button>
+              <button type="button" class="speed-btn" data-speed="2">2×</button>
+            </div>
+          </div>
+
+          <!-- Timeline Slider -->
+          <div class="sim-timeline-bar">
+            <div class="timeline-phases" id="timeline-phases">
+              <button type="button" class="phase-pill active" data-phase="0">1. Dinle</button>
+              <button type="button" class="phase-pill" data-phase="1">2. Bul</button>
+              <button type="button" class="phase-pill" data-phase="2">3. Tanı</button>
+              <button type="button" class="phase-pill" data-phase="3">4. Paylaş &amp; Tepki</button>
+              <button type="button" class="phase-pill" data-phase="4">5. Sonuç</button>
+            </div>
+            <div class="timeline-slider-row">
+              <input id="sim-timeline" type="range" min="0" max="100" step="0.5" value="0" aria-label="Simülasyon zaman çizelgesi">
+              <span id="sim-time-readout" class="mono-val">T+00 sn · %0</span>
+            </div>
+          </div>
+
+          <!-- Upper Canvas: 2D Top-Down Tactical View -->
+          <div class="canvas-panel">
+            <div class="canvas-panel-head">
+              <strong>ÜST GÖRÜNÜŞ · 2B TAKTİK HAREKAT SAHASI</strong>
+              <span id="sim-tactical-meta" class="canvas-meta">Ölçek: 0–220 km</span>
+            </div>
+            <canvas id="canvas-tactical" width="900" height="430"></canvas>
+          </div>
+
+          <!-- Lower Canvas: Vertical Altitude Profile -->
+          <div class="canvas-panel">
+            <div class="canvas-panel-head">
+              <strong>DİKEY İRTİFA PROFİLİ · 0–40.000 ft</strong>
+              <span id="sim-vertical-meta" class="canvas-meta">İz türbülansı &amp; katmanlı tehdit zarfı</span>
+            </div>
+            <canvas id="canvas-vertical" width="900" height="210"></canvas>
+          </div>
+        </div>
+
+        <!-- Right Side Panel: Live Narration + Latency Bar + Scorecard -->
+        <aside class="sim-side-col">
+          <div class="card narration-live-card">
+            <div class="narration-head">
+              <span id="sim-phase-badge" class="col-badge">ADIM 1 / 5 · DİNLE</span>
+              <span id="sim-design-live-badge" class="status-badge status-ok">TASARIM UYGUN</span>
+            </div>
+            <h2 id="sim-scenario-title">Senaryo 1 — KC-135R Yüksek İrtifa Refakati</h2>
+
+            <div class="narration-triad">
+              <div class="narration-item">
+                <span class="narration-q">1. Şu an ne oluyor?</span>
+                <p id="sim-nar-what"></p>
+              </div>
+              <div class="narration-item">
+                <span class="narration-q">2. Hangi alt sistem neden devrede?</span>
+                <p id="sim-nar-why"></p>
+              </div>
+              <div class="narration-item">
+                <span class="narration-q">3. Mevcut tasarım bu koşulu sağlıyor mu?</span>
+                <p id="sim-nar-check"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Latency Comparison Bar -->
+          <div class="card">
+            <h3>Tepki Gecikmesi Kıyas Çubuğu</h3>
+            <p class="small-muted">Son saniye öz koruma neden ana uçakta kalmalıdır?</p>
+            <div class="latency-bars">
+              <div class="lat-row">
+                <div class="lat-label">
+                  <span>Ana Uçak Öz Koruma (RWR/MAWS/DIRCM/çaff-flare)</span>
+                  <strong class="mono-val text-ok">&lt; 1 sn</strong>
+                </div>
+                <div class="lat-track"><div class="lat-fill lat-fill-fast" style="width: 14%"></div></div>
+              </div>
+              <div class="lat-row">
+                <div class="lat-label">
+                  <span>Link 16 TDMA Ortak Resim (COP / Rota Paylaşımı)</span>
+                  <strong class="mono-val text-warn">2–6 sn (saniye mertebesi)</strong>
+                </div>
+                <div class="lat-track"><div class="lat-fill lat-fill-slow" style="width: 78%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5-Criteria Scenario Scorecard -->
+          <div class="card">
+            <div class="card-head-with-why">
+              <h3>Senaryo Uygunluk Karnesi</h3>
+              <span id="sim-overall-score-badge" class="status-badge status-ok">GEÇTİ</span>
+            </div>
+            <div id="sim-scorecard-list" class="scorecard-list">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== SAYFA 4: MIL-STD-1521B TAKVİM, BÜTÇE & 5×5 RİSK PANELİ ==================== -->
+    <section id="page-4" class="page-view" aria-labelledby="p4-heading">
+      <div class="page-header">
+        <div>
+          <p class="eyebrow">SAYFA 04 · PROGRAM YÖNETİMİ, MALİYET &amp; RİSK MÜHENDİSLİĞİ</p>
+          <h1 id="p4-heading">MIL-STD-1521B Takvim, Bütçe &amp; 5×5 Risk Paneli</h1>
+          <p class="page-lead">36 aylık Blok 1 (9 kapı) + 24–48 ay Blok 2 (2 delta kapı grubu), optimize maliyet kaldıraçları ve R01–R18 risk azaltım matrisi.</p>
+        </div>
+      </div>
+
+      <div class="subtabs" id="p4-subtabs" role="tablist" aria-label="Program Yönetim Sekmeleri">
+        <button type="button" class="subtab-btn active" data-subtab="tab-gantt">1. MIL-STD-1521B Takvim &amp; 11 Kapı</button>
+        <button type="button" class="subtab-btn" data-subtab="tab-budget">2. Bütçe &amp; Tasarruf Kaldıraçları (M$)</button>
+        <button type="button" class="subtab-btn" data-subtab="tab-risk">3. 5×5 Risk Isı Haritası (R01–R18)</button>
+      </div>
+
+      <!-- Subtab 1: Gantt -->
+      <div id="tab-gantt" class="subtab-panel active">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>36 Aylık Blok 1 + 48 Aylık Blok 2 MIL-STD-1521B Gantt Şeması</h2>
+              <p class="panel-sub">Herhangi bir kapı elmasına (◆) veya iş paketine tıklayarak kilit çıkış kriterlerini ve uygulanan standartları görüntüleyin.</p>
+            </div>
+            <span class="col-badge">11 KAPI · BLOK 1 (9) + BLOK 2 (2 DELTA GRUBU)</span>
+          </div>
+          <div id="svg-gantt-wrap" class="svg-stage gantt-stage">
+            <!-- Rendered by app.js -->
+          </div>
+          <div id="gate-detail-panel" class="gate-detail-card mt-16">
+            <!-- Populated when a gate is selected -->
+          </div>
+        </article>
+      </div>
+
+      <!-- Subtab 2: Budget -->
+      <div id="tab-budget" class="subtab-panel">
+        <div class="budget-top-kpis" id="budget-kpis">
+          <!-- Populated dynamically by app.js -->
+        </div>
+
+        <div class="budget-grid mt-16">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Tasarruf Kaldıraçları &amp; Blok 2 Opsiyonu</h2>
+                <p class="panel-sub">Seçili kaldıraçları açıp kapatarak Baz Plan (56,2–94,0 M$) ile Optimize Plan (45,7–75,2 M$) arasındaki etkiyi canlı görün.</p>
+              </div>
+            </div>
+            <div id="budget-levers-container" class="levers-list">
+              <!-- K1, K2, K4 + Blok 2 toggle rendered by app.js -->
+            </div>
+
+            <div class="rejected-levers-box mt-16">
+              <h3>Elenen Kaldıraçlar ve Red Gerekçeleri</h3>
+              <div id="rejected-levers-list"></div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Donanım &amp; NRE Kalem Dökümü (M$)</h2>
+                <p class="panel-sub">Optimize Plan kalemleri ve Baz Plan kıyaslaması.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Kalem</th>
+                    <th>Adet / Kapsam</th>
+                    <th class="num-col">Aktif Plan (M$)</th>
+                    <th class="num-col">Baz Plan (M$)</th>
+                  </tr>
+                </thead>
+                <tbody id="budget-items-tbody">
+                  <!-- Populated by app.js -->
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <div class="budget-grid mt-16">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>P1 / P2 / P0 Asimetrik Prototip Yük Şeması (K1)</h2>
+                <p class="panel-sub">Aynı gövde ve ağırlık merkeziyle paralel uçuş testi + son 2–3 çapraz sorti.</p>
+              </div>
+            </div>
+            <div id="svg-asymmetric-wrap" class="svg-stage"></div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Piyasa Kıyas Grafiği (M$)</h2>
+                <p class="panel-sub">İnsanlı EH platformu ve harici yeni nesil pod setiyle maliyet ölçeği karşılaştırması.</p>
+              </div>
+            </div>
+            <div id="svg-benchmark-wrap" class="svg-stage"></div>
+          </article>
+        </div>
+      </div>
+
+      <!-- Subtab 3: 5x5 Risk Matrix -->
+      <div id="tab-risk" class="subtab-panel">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>5×5 Etkileşimli Risk Isı Haritası (18 Risk · R01–R18)</h2>
+              <p class="panel-sub">Hücrelere tıklayarak o skordaki riskleri filtreleyin; Başlangıç ve Artık görünüm arasında geçiş yapın.</p>
+            </div>
+            <div class="risk-mode-toggle" role="group" aria-label="Risk görünüm modu">
+              <button type="button" id="btn-risk-initial" class="btn btn-sm btn-primary">Başlangıç (Ort. 11,7)</button>
+              <button type="button" id="btn-risk-residual" class="btn btn-sm btn-secondary">Artık (Ort. 4,9 · %58,3 Azaltım)</button>
+            </div>
+          </div>
+
+          <div id="risk-summary-kpis" class="risk-kpis-bar"></div>
+
+          <div class="risk-layout mt-16">
+            <div class="risk-matrix-wrap">
+              <div id="risk-matrix-grid" class="risk-matrix-grid" aria-label="5x5 Risk Matrisi"></div>
+              <div class="matrix-actions mt-10">
+                <span id="risk-filter-status" class="small-muted">Tüm 18 risk gösteriliyor</span>
+                <button id="btn-risk-clear-filter" class="btn btn-sm btn-secondary" type="button">Filtreyi Temizle</button>
+              </div>
+            </div>
+
+            <div class="risk-list-wrap">
+              <div id="risk-detail-list" class="risk-detail-list">
+                <!-- Populated by app.js -->
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== SAYFA 5: TASARIM ÖZETİ & SUNUM BRİFİNG RAPORU ==================== -->
+    <section id="page-5" class="page-view" aria-labelledby="p5-heading">
+      <div class="page-header no-print">
+        <div>
+          <p class="eyebrow">SAYFA 05 · SİSTEM MÜHENDİSLİĞİ ÇIKTISI &amp; BRİFİNG</p>
+          <h1 id="p5-heading">Tasarım Özeti &amp; Sunum Brifing Raporu</h1>
+          <p class="page-lead">Güncel ön tasarımınız, fizibilite metrikleri, 5 tehdit senaryosu uygunluk tablosu ve program özeti.</p>
+        </div>
+        <div class="page-header-actions">
+          <button id="btn-print-report" class="btn btn-primary" type="button">Yazdır / PDF Al</button>
+          <button id="btn-export-json" class="btn btn-secondary" type="button">Tasarımı JSON Dışa Aktar</button>
+          <label class="btn btn-secondary file-import-btn" for="inp-import-json">
+            JSON İçe Aktar
+            <input type="file" id="inp-import-json" accept="application/json,.json" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div id="report-toast" class="report-toast" role="status" aria-live="polite" hidden></div>
+
+      <div id="briefing-report-container" class="briefing-report">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+  </main>
+</body>
+</html>
