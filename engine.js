@@ -258,7 +258,11 @@
     }
 
     if (weightMarginPct < req.minWeightMarginPct) {
-      actions.push("Ağırlık marjı %" + fmt(weightMarginPct, 1) + " (<%15 SRR): Görev yükü kapasitesini artırın veya sorti bazlı P1/P2 görev paylaşımına geçin.");
+      if (state.protoMode === "p1" || state.protoMode === "p2") {
+        actions.push("Ağırlık marjı %" + fmt(weightMarginPct, 1) + " (<%15 SRR): P1/P2 modunda CG için eşdeğer balast taşındığından görev yükü kapasitesini ≥150 kg yapın veya opsiyonel podları çıkarın.");
+      } else {
+        actions.push("Ağırlık marjı %" + fmt(weightMarginPct, 1) + " (<%15 SRR): Görev yükü kapasitesini artırın veya opsiyonel podları (örn. C-UAS) yalnızca ilgili sortide takın.");
+      }
     }
     if (powerMarginPct < req.minPowerMarginPct) {
       actions.push("R05 irtifa düşüşü sonrası elektrik güç marjı %" + fmt(powerMarginPct, 1) + " (<%20 SRR): Jeneratör nominal gücünü yükseltin veya eşzamanlı yükü azaltın.");

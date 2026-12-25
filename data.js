@@ -229,7 +229,7 @@
         tone: "red",
         summary: "Saniye altı tepki ve 360° gövde kapsaması gerektiren RWR, MAWS, DIRCM ve çaff/flare sistemleri kesinlikle ana uçakta kalır.",
         detail: "Link 16 (TDMA) gecikmesi saniye mertebesinde olduğu için son saniye füze öz savunması refakatçiye devredilemez. Link 16 yalnızca ortak resim (COP), erken tehdit uyarısı ve güvenli rota paylaşımı içindir.",
-        items: ["RWR (Radar Uyarı)", "MAWS (Füze Yaklaşma)", "DIRCM (Yönlü IR Karşı Tedbir)", "çaff / Flare Dağıtıcı"]
+        items: ["RWR (Radar Uyarı)", "MAWS (Füze Yaklaşma)", "DIRCM (Yönlü IR Karşı Tedbir)", "Çaff / Flare Dağıtıcı"]
       },
       {
         id: "escort-uav",
@@ -340,7 +340,7 @@
         thrust: 21.0,
         genPower: 3.4,
         altDerate: 25,
-        payloadCap: 145,
+        payloadCap: 155,
         coolCap: 3.4,
         payloads: { es: true, ea: false, eoir: true, sar: true, selfprot: true, cuas: false },
         eaBeams: 1,
@@ -363,7 +363,7 @@
         thrust: 22.0,
         genPower: 3.6,
         altDerate: 25,
-        payloadCap: 145,
+        payloadCap: 155,
         coolCap: 3.6,
         payloads: { es: true, ea: true, eoir: false, sar: false, selfprot: true, cuas: false },
         eaBeams: 1,
@@ -389,7 +389,7 @@
         payloadCap: 165,
         coolCap: 4.4,
         payloads: { es: true, ea: true, eoir: true, sar: true, selfprot: true, cuas: false },
-        eaBeams: 2,
+        eaBeams: 1,
         eaNulling: true,
         microDoppler: true,
         insZero: true,
