@@ -176,11 +176,13 @@
     const missionAtm = isaAt(missionAltFt);
     const missionMach = (missionSpeedKt * 0.514444) / missionAtm.a;
 
-    // Stall hızı (KEAS) ve 275 KCAS (25.000 ft'te sıkıştırılabilir ~266,2 KEAS) ikmal kontrol marjı
+    // Stall hızı (KEAS), tanker 275 KCAS (25.000 ft'te sıkıştırılabilir ~266,2 KEAS) ve aktif görev hızı kontrol marjı
     const stallSpeedKeas = Math.sqrt((2 * mtowKg * G) / (RHO0 * S_WING * CL_MAX)) / 0.514444;
     const refuelConv = kcasToTas(275, 25000);
     const refuelEasKt = refuelConv.tasKt * Math.sqrt(isaAt(25000).sigma);
     const refuelControlRatio = refuelEasKt / Math.max(1, stallSpeedKeas);
+    const missionEasKt = missionSpeedKt * Math.sqrt(missionAtm.sigma);
+    const missionControlRatio = missionEasKt / Math.max(1, stallSpeedKeas);
 
     let cleanCruiseKt = 0;
     let dragPenaltyKt = 0;
@@ -288,10 +290,10 @@
         fOut += df;
       }
       const usableFuel = fuelBudgetKg * usableRatio;
-      const wRetMid = Math.max(emptyMassKg + totalCarriedMassKg + 120, mtowKg - usableFuel + 85);
+      const wRetMid = Math.max(emptyMassKg + totalCarriedMassKg + M_CFG.returnMidReserveFloorKg, mtowKg - usableFuel + M_CFG.returnMidFuelOffsetKg);
       const fRet = TSFC_SI * calcDrag(wRetMid, M_CFG.transitSpeedKt, M_CFG.transitAltFt, externalPodCount, isCleanNose).D * transitSec;
       const fEscort = Math.max(0, usableFuel - climbFuelKg - fOut - fRet);
-      const wEscMid = Math.max(emptyMassKg + totalCarriedMassKg + 150, w - fEscort * 0.5);
+      const wEscMid = Math.max(emptyMassKg + totalCarriedMassKg + M_CFG.escortMidFloorKg, w - fEscort * 0.5);
       const dEsc = calcDrag(wEscMid, vEsc, altFt, externalPodCount, isCleanNose).D;
       return Math.max(0, Math.round((fEscort / (TSFC_SI * dEsc)) / 60));
     }
@@ -308,12 +310,12 @@
     const critSpeedKt = ac.id === "c130" ? (ac.lowAltSpeedKt || 335) : missionSpeedKt;
     const critAltFt = ac.id === "c130" ? (ac.lowAltFt || 9000) : missionAltFt;
     const critClimbFuelKg = M_CFG.climbFuelRefKg * (critAltFt / M_CFG.climbFuelRefAltFt);
-    let iterMtow = emptyMassKg + totalCarriedMassKg + 680;
+    let iterMtow = emptyMassKg + totalCarriedMassKg + M_CFG.iterInitFuelKg;
     const iterHistory = [];
     for (let it = 1; it <= 12; it++) {
       const fOut = TSFC_SI * calcDrag(iterMtow - critClimbFuelKg * 0.8, M_CFG.transitSpeedKt, M_CFG.transitAltFt, externalPodCount, isCleanNose).D * transitSec;
-      const fEsc = TSFC_SI * calcDrag(iterMtow - critClimbFuelKg - fOut - 180, critSpeedKt * speedAllowanceFactor, critAltFt, externalPodCount, isCleanNose).D * (M_CFG.enduranceThresholdMin * 60);
-      const fRet = TSFC_SI * calcDrag(iterMtow - critClimbFuelKg - fOut - fEsc - 60, M_CFG.transitSpeedKt, M_CFG.transitAltFt, externalPodCount, isCleanNose).D * transitSec;
+      const fEsc = TSFC_SI * calcDrag(iterMtow - critClimbFuelKg - fOut - M_CFG.iterEscortMidFuelKg, critSpeedKt * speedAllowanceFactor, critAltFt, externalPodCount, isCleanNose).D * (M_CFG.enduranceThresholdMin * 60);
+      const fRet = TSFC_SI * calcDrag(iterMtow - critClimbFuelKg - fOut - fEsc - M_CFG.iterReturnMidFuelKg, M_CFG.transitSpeedKt, M_CFG.transitAltFt, externalPodCount, isCleanNose).D * transitSec;
       const reqFuel = (critClimbFuelKg + fOut + fEsc + fRet) / usableRatio;
       const nextMtow = emptyMassKg + totalCarriedMassKg + reqFuel;
       iterHistory.push(Math.round(nextMtow));
@@ -330,6 +332,7 @@
     const lowAltLosNm = ac.id === "c130" ? Math.round(M_CFG.losFactor * Math.sqrt(ac.lowAltFt || 9000)) : null;
     const escAltForLos = Math.max(1500, Math.min(achievableCeilingFt, missionAltFt + state.altOffset));
     const airToAirLosNm = Math.round(M_CFG.losFactor * (Math.sqrt(missionAltFt) + Math.sqrt(escAltForLos)));
+    const airToAirLosBounded = ceilingBoundPrefix === "< " && (missionAltFt + state.altOffset) >= achievableCeilingFt;
 
     const bindingEnduranceMin = lowAltEnduranceMin !== null ? Math.min(enduranceMin, lowAltEnduranceMin) : enduranceMin;
 
@@ -352,19 +355,29 @@
               ? "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt, %5 hız payı) = " + enduranceMin + " dk (28k ft) / " + lowAltEnduranceMin + " dk (9k ft alçak · eşik ≥" + M_CFG.enduranceThresholdMin + " dk)"
               : "İteratif Refakat Süresi (" + Math.round(availableFuelKg) + " kg yakıt, %5 hız payı) = " + enduranceMin + " dk  (Eşik ≥" + M_CFG.enduranceThresholdMin + " dk, Hedef 120 dk)"));
 
+    const airToAirTxt = airToAirLosBounded
+      ? "< ~" + airToAirLosNm + " NM (tavan < " + achievableCeilingFt.toLocaleString("tr-TR") + " ft sınırında, üst sınır)"
+      : "~" + airToAirLosNm + " NM";
     const losLine = lowAltLosNm !== null
-      ? "LOS Ufku (" + fmt(M_CFG.losFactor, 2) + "·√h): Yer–Hava ~" + losHorizonNm + " NM (28k ft) / ~" + lowAltLosNm + " NM (9k ft < " + M_CFG.losThresholdNm + " NM → Röle/BLOS) | Hava–Hava ~" + airToAirLosNm + " NM"
-      : "LOS Ufku (" + fmt(M_CFG.losFactor, 2) + "·√h): Yer–Hava ~" + losHorizonNm + " NM (eşik " + M_CFG.losThresholdNm + " NM / " + M_CFG.transitDistKm + " km) | Hava–Hava ~" + airToAirLosNm + " NM";
+      ? "LOS Ufku (" + fmt(M_CFG.losFactor, 2) + "·√h): Yer–Hava ~" + losHorizonNm + " NM (28k ft) / ~" + lowAltLosNm + " NM (9k ft < " + M_CFG.losThresholdNm + " NM → Röle/BLOS) | Hava–Hava " + airToAirTxt
+      : "LOS Ufku (" + fmt(M_CFG.losFactor, 2) + "·√h): Yer–Hava ~" + losHorizonNm + " NM (eşik " + M_CFG.losThresholdNm + " NM / " + M_CFG.transitDistKm + " km) | Hava–Hava " + airToAirTxt;
 
     const iterTrace = cfg.id === "confc"
       ? "MTOW İterasyonu: Turboprop/pervaneli sınıf için jet iterasyonu uygulanmaz (Referans tahmini)."
       : "MTOW İterasyonu (" + M_CFG.enduranceThresholdMin + " dk, bağlayıcı " + critSpeedKt.toFixed(0) + " kt / " + critAltFt.toLocaleString("tr-TR") + " ft, " + convergedIters + " adım): " + iterHistory.join(" → ") + " kg (Seçili: " + Math.round(mtowKg) + " kg)";
 
+    const podDragTxt = (externalPodCount === 0 || dragPenaltyKt < 0.05)
+      ? "Pod Cezası ΔV = 0,0 kt (dış pod yok)"
+      : "Pod Cezası ΔV = -" + fmt(dragPenaltyKt, 1) + " kt";
+    const stallMarginLine = ac.id === "kc135r"
+      ? "Stall & İkmal Marjı: V_s = " + fmt(stallSpeedKeas, 1) + " KEAS → 275 KCAS (" + fmt(refuelEasKt, 1) + " KEAS) ≈ " + fmt(refuelControlRatio, 2) + "·V_s (eşik ≥1,3·V_s)"
+      : "Stall & Görev Hızı Marjı: V_s = " + fmt(stallSpeedKeas, 1) + " KEAS → Görev Hızı (" + fmt(missionEasKt, 1) + " KEAS) ≈ " + fmt(missionControlRatio, 2) + "·V_s (eşik ≥1,3·V_s)";
+
     const envFormula = [
       "Aktif Profil: " + profileLabel + " | Konfigürasyon: " + cfg.name + " (" + externalPodCount + " dış pod)",
       "Model Sabitleri (DATA.model): S=" + fmt(S_WING, 0) + " m², AR=" + AR_WING + ", e=" + fmt(OSWALD_E, 2) + ", CD0=" + fmt(M_CFG.cd0Clean, 3) + ", Δf_pod=0,03 m²/pod, CLmax=" + fmt(CL_MAX, 1) + ", %" + Math.round(M_CFG.contThrustRatio * 100) + " sürekli itki, TSFC=" + fmt(M_CFG.tsfcPerHour, 2) + " 1/sa, " + M_CFG.transitDistKm + "+" + M_CFG.transitDistKm + " km (" + M_CFG.transitSpeedKt + " kt/" + (M_CFG.transitAltFt / 1000) + "k ft), %" + Math.round(M_CFG.fuelReserveRatio * 100) + " rezerv",
-      "Temiz Hız V_temiz = " + fmt(cleanCruiseKt, 1) + " kt  " + propDesc + " | Pod Cezası ΔV = -" + fmt(dragPenaltyKt, 1) + " kt",
-      "Stall & İkmal Marjı: V_s = " + fmt(stallSpeedKeas, 1) + " KEAS → 275 KCAS (" + fmt(refuelEasKt, 1) + " KEAS) ≈ " + fmt(refuelControlRatio, 2) + "·V_s (eşik ≥1,3·V_s)",
+      "Temiz Hız V_temiz = " + fmt(cleanCruiseKt, 1) + " kt  " + propDesc + " | " + podDragTxt,
+      stallMarginLine,
       cfg.id === "confc"
         ? "Görev Noktası (Tahmini · Turboprop): Jet T/D hesabı uygulanmaz; hız açığı nedeniyle jet tanker/nakliye zarfına yetişemez."
         : "Görev Noktası (+%5 pay = " + fmt(effectiveMissionSpeedKt, 1) + " kt): D = " + fmt(aeroDragKn, 2) + " kN, T_avail = " + fmt(aeroThrustKn, 2) + " kN, L/D = " + fmt(aeroLD, 1) + ", T/D = " + fmt(thrustMarginRatio, 2) + " (eşik ≥" + fmt(M_CFG.tdThreshold, 2) + ")",
@@ -702,22 +715,28 @@
       cSaf.note = "Blanking, nulling/notching ve ofset güvenli.";
     }
 
+    const M_CFG = window.EscortApp.DATA.model;
+    const SC_TH = M_CFG.scenarioThresholds;
     const reqSpd = evalBase.envelope.missionSpeedKt;
     const reqAlt = evalBase.envelope.missionAltFt;
+    const spdTxt = (evalBase.envelope.speedBoundPrefix || "") + fmt(speedKt, 0) + " kt";
+    const ceilTxt = (evalBase.envelope.ceilingBoundPrefix || "") + ceilingFt.toLocaleString("tr-TR") + " ft";
+    const spdFailMargin = Math.abs(M_CFG.speedFailDeltaKt);
+    const altFailMargin = Math.abs(M_CFG.altFailDeltaFt);
 
     if (scenarioId === "sc1") {
       // Senaryo 1: KC-135R (Blok 1: 275 KCAS / 25k ft; Blok 2: 460 kt / 30k ft) — eşikler profilden türetilir
-      if (speedKt < reqSpd - 15 || ceilingFt < reqAlt - 2000) {
+      if (speedKt < reqSpd - spdFailMargin || ceilingFt < reqAlt - altFailMargin) {
         flags.lagging = true;
-        flags.ceilingShort = ceilingFt < reqAlt - 2000;
+        flags.ceilingShort = ceilingFt < reqAlt - altFailMargin;
         cEnv.status = "fail";
-        cEnv.note = "Ulaşılabilir zarf " + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft (<" + fmt(reqSpd, 0) + " kt / " + reqAlt.toLocaleString("tr-TR") + " ft); refakatçi KC-135R'nin gerisinde kalıyor!";
+        cEnv.note = "Ulaşılabilir zarf " + spdTxt + " / " + ceilTxt + " (<" + fmt(reqSpd, 0) + " kt / " + reqAlt.toLocaleString("tr-TR") + " ft); refakatçi KC-135R'nin gerisinde kalıyor!";
       } else if (speedKt < reqSpd || ceilingFt < reqAlt || evalBase.envelope.status === "warn") {
         flags.lagging = speedKt < reqSpd;
         cEnv.status = "warn";
-        cEnv.note = "Zarf " + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft (T/D=" + fmt(evalBase.envelope.thrustMarginRatio, 2) + ") ile sınırda.";
+        cEnv.note = "Zarf " + spdTxt + " / " + ceilTxt + " (T/D=" + fmt(evalBase.envelope.thrustMarginRatio, 2) + ") ile sınırda.";
       } else {
-        cEnv.note = fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft — KC-135R profili (" + fmt(reqSpd, 0) + " kt / " + reqAlt.toLocaleString("tr-TR") + " ft) tam karşılanıyor.";
+        cEnv.note = spdTxt + " / " + ceilTxt + " — KC-135R profili (" + fmt(reqSpd, 0) + " kt / " + reqAlt.toLocaleString("tr-TR") + " ft) tam karşılanıyor.";
       }
 
       if (!pl.es || safety.emcBlindFail) {
@@ -733,12 +752,12 @@
       if (!pl.ea) {
         cEw.status = "fail";
         cEw.note = "EA podu kapalı; uzun menzilli SAM/HVAA burn-through daraltılamıyor.";
-      } else if (flags.lagging || evalBase.burnThrough.rangeReductionPct < 24) {
+      } else if (flags.lagging || evalBase.burnThrough.rangeReductionPct < SC_TH.sc1RangeRedFailPct) {
         cEw.status = "fail";
         cEw.note = flags.lagging
           ? "Ön koridor kaybı nedeniyle EA Burn-Through etkinliği yetersiz (%" + fmt(evalBase.burnThrough.rangeReductionPct, 0) + ")."
-          : "Hüzme bölme/RCS nedeniyle menzil daralması %" + fmt(evalBase.burnThrough.rangeReductionPct, 0) + " (<%24) ile yetersiz!";
-      } else if (evalBase.burnThrough.rangeReductionPct < 35 || Number(state.eaBeams) >= 3) {
+          : "Hüzme bölme/RCS nedeniyle menzil daralması %" + fmt(evalBase.burnThrough.rangeReductionPct, 0) + " (<%" + SC_TH.sc1RangeRedFailPct + ") ile yetersiz!";
+      } else if (evalBase.burnThrough.rangeReductionPct < SC_TH.sc1RangeRedWarnPct || Number(state.eaBeams) >= 3) {
         cEw.status = "warn";
         cEw.note = "Hüzme bölme/RCS nedeniyle menzil daralması %" + fmt(evalBase.burnThrough.rangeReductionPct, 0) + " ile sınırlı.";
       } else {
@@ -757,16 +776,16 @@
     } else if (scenarioId === "sc2") {
       // Senaryo 2: A400M 390–410 kt, 37.000 ft → alçak yaklaşma, Left-of-Launch + MANPADS + optik SACLOS
       flags.manpadsSelfProt = true;
-      if (speedKt < 385 || ceilingFt < 35000) {
-        flags.lagging = speedKt < 385;
-        flags.ceilingShort = ceilingFt < 35000;
+      if (speedKt < SC_TH.sc2FailSpeedKt || ceilingFt < SC_TH.sc2FailAltFt) {
+        flags.lagging = speedKt < SC_TH.sc2FailSpeedKt;
+        flags.ceilingShort = ceilingFt < SC_TH.sc2FailAltFt;
         cEnv.status = "fail";
-        cEnv.note = "Tavan " + ceilingFt.toLocaleString("tr-TR") + " ft / Hız " + fmt(speedKt, 0) + " kt — A400M 37.000 ft transitine yetmiyor.";
-      } else if (ceilingFt < 37000 || speedKt < 400) {
+        cEnv.note = "Tavan " + ceilTxt + " / Hız " + spdTxt + " — A400M 37.000 ft transitine yetmiyor.";
+      } else if (ceilingFt < SC_TH.sc2WarnAltFt || speedKt < SC_TH.sc2WarnSpeedKt) {
         cEnv.status = "warn";
-        cEnv.note = "37.000 ft transit tavanında sınırda (" + ceilingFt.toLocaleString("tr-TR") + " ft); Blok 2-A tam rahatlık sağlar.";
+        cEnv.note = "37.000 ft transit tavanında sınırda (" + ceilTxt + "); Blok 2-A tam rahatlık sağlar.";
       } else {
-        cEnv.note = "37.000 ft / 400 kt A400M transit ve alçak yaklaşma zarfı uygun.";
+        cEnv.note = "37.000 ft / 400 kt A400M transit ve alçak yaklaşma zarfı uygun (" + spdTxt + " / " + ceilTxt + ").";
       }
 
       if (!pl.sar || !pl.eoir) {
@@ -791,9 +810,9 @@
       }
     } else if (scenarioId === "sc3") {
       // Senaryo 3: C-130 Tahliye + Kamikaze İHA Sürüsü (3A RF/GNSS vs 3B Otonom AI/Fiber-Optik)
-      if (speedKt < 300) {
+      if (speedKt < SC_TH.sc3WarnSpeedKt) {
         cEnv.status = "warn";
-        cEnv.note = "Transit hızı düşük (" + fmt(speedKt, 0) + " kt), ancak 110–180 kt tahliye yaklaşmasına eşlik edebilir.";
+        cEnv.note = "Transit hızı düşük (" + spdTxt + "), ancak 110–180 kt tahliye yaklaşmasına eşlik edebilir.";
       } else {
         cEnv.note = "335+ kt transit ve 0–10.000 ft / 110–180 kt alçak yaklaşma zarfı uyumlu.";
       }
@@ -864,16 +883,16 @@
       }
     } else if (scenarioId === "sc4") {
       // Senaryo 4: Çok Eksenli Saldırı & HOJ/ARM Füzesi (KC-135R profilinden türetilen eşikler)
-      if (speedKt < reqSpd - 15 || ceilingFt < reqAlt - 2000) {
-        flags.lagging = speedKt < reqSpd - 15;
-        flags.ceilingShort = ceilingFt < reqAlt - 2000;
+      if (speedKt < reqSpd - spdFailMargin || ceilingFt < reqAlt - altFailMargin) {
+        flags.lagging = speedKt < reqSpd - spdFailMargin;
+        flags.ceilingShort = ceilingFt < reqAlt - altFailMargin;
         cEnv.status = "fail";
-        cEnv.note = "Zarf (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) iki eksenli yüksek irtifa refakati için yetersiz.";
+        cEnv.note = "Zarf (" + spdTxt + " / " + ceilTxt + ") iki eksenli yüksek irtifa refakati için yetersiz.";
       } else if (speedKt < reqSpd || ceilingFt < reqAlt) {
         cEnv.status = "warn";
-        cEnv.note = "Zarf (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) " + fmt(reqSpd, 0) + " kt / " + reqAlt.toLocaleString("tr-TR") + " ft sınırında.";
+        cEnv.note = "Zarf (" + spdTxt + " / " + ceilTxt + ") " + fmt(reqSpd, 0) + " kt / " + reqAlt.toLocaleString("tr-TR") + " ft sınırında.";
       } else {
-        cEnv.note = "Yüksek irtifa çok eksenli koridor zarfı (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) uygun.";
+        cEnv.note = "Yüksek irtifa çok eksenli koridor zarfı (" + spdTxt + " / " + ceilTxt + ") uygun.";
       }
 
       if (!pl.es || safety.emcBlindFail) {
@@ -913,15 +932,15 @@
       }
     } else if (scenarioId === "sc5") {
       // Senaryo 5: İleri IADS (Bistatik 60-90°, PCL) + GNSS Spoofing / C2 + İç Emniyet
-      if (speedKt < 340 || ceilingFt < 28000) {
+      if (speedKt < SC_TH.sc5FailSpeedKt || ceilingFt < SC_TH.sc5FailAltFt) {
         flags.lagging = true;
-        flags.ceilingShort = ceilingFt < 28000;
+        flags.ceilingShort = ceilingFt < SC_TH.sc5FailAltFt;
         cEnv.status = "fail";
-        cEnv.note = "Zarf (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) ileri IADS gölge koridoru manevrası için yetersiz!";
-      } else if (speedKt < 385 || ceilingFt < 31000) {
-        flags.lagging = speedKt < 385;
+        cEnv.note = "Zarf (" + spdTxt + " / " + ceilTxt + ") ileri IADS gölge koridoru manevrası için yetersiz!";
+      } else if (speedKt < SC_TH.sc5WarnSpeedKt || ceilingFt < SC_TH.sc5WarnAltFt) {
+        flags.lagging = speedKt < SC_TH.sc5WarnSpeedKt;
         cEnv.status = "warn";
-        cEnv.note = "İleri IADS kaçınma manevrası için hız/irtifa marjı dar (" + fmt(speedKt, 0) + " kt).";
+        cEnv.note = "İleri IADS kaçınma manevrası için hız/irtifa marjı dar (" + spdTxt + " / " + ceilTxt + ").";
       } else {
         cEnv.note = "Bistatik/PCL gölge koridoru değişimi için zarf yeterli.";
       }

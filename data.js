@@ -127,7 +127,26 @@
       losThresholdNm: 162,
       serviceCeilingRcFpm: 300,
       speedFailDeltaKt: -15,
-      altFailDeltaFt: -2000
+      altFailDeltaFt: -2000,
+      returnMidReserveFloorKg: 120,
+      returnMidFuelOffsetKg: 85,
+      escortMidFloorKg: 150,
+      iterInitFuelKg: 680,
+      iterEscortMidFuelKg: 180,
+      iterReturnMidFuelKg: 60,
+      scenarioThresholds: {
+        sc1RangeRedFailPct: 24,
+        sc1RangeRedWarnPct: 35,
+        sc2FailSpeedKt: 385,
+        sc2FailAltFt: 35000,
+        sc2WarnSpeedKt: 400,
+        sc2WarnAltFt: 37000,
+        sc3WarnSpeedKt: 300,
+        sc5FailSpeedKt: 340,
+        sc5FailAltFt: 28000,
+        sc5WarnSpeedKt: 385,
+        sc5WarnAltFt: 31000
+      }
     },
 
     // ------------------------------------------------------------------------

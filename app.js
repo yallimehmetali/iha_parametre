@@ -544,6 +544,15 @@
     const tdMetricVal = isEst
       ? "Jet hesabı uygulanmaz (Tahmini · L/D " + Engine.fmt(env.aeroLD, 1) + ")"
       : "T/D " + Engine.fmt(env.thrustMarginRatio, 2) + " · L/D " + Engine.fmt(env.aeroLD, 1) + " · " + env.convergedMtowKg + " kg";
+    const podDragCardTxt = (env.externalPodCount === 0 || env.dragPenaltyKt < 0.5)
+      ? "0 kt (pod yok)"
+      : "-" + Engine.fmt(env.dragPenaltyKt, 0) + " kt (" + env.externalPodCount + " pod)";
+    const spdDiffPrefix = (env.speedBoundPrefix === "< " && env.speedDiffKt <= 0)
+      ? "< "
+      : ((env.speedBoundPrefix === "≥ " && env.speedDiffKt >= 0) ? "≥ " : "");
+    const altDiffPrefix = (env.ceilingBoundPrefix === "< " && env.altDiffFt <= 0)
+      ? "< "
+      : ((env.ceilingBoundPrefix === "≥ " && env.altDiffFt >= 0) ? "≥ " : "");
 
     $("calc-cards-container").innerHTML =
       // Kart 1: Uçuş Zarfı & Sürükleme
@@ -555,8 +564,8 @@
         '<div class="calc-metrics-row">' +
           '<div class="calc-metric-box"><span>' + (isEst ? 'Tahmini Seyir Hızı' : 'Ulaşılabilir Seyir Hızı') + '</span><strong>' + speedMetricVal + '</strong></div>' +
           '<div class="calc-metric-box"><span>' + ceilingMetricLabel + '</span><strong>' + ceilingMetricVal + '</strong></div>' +
-          '<div class="calc-metric-box"><span>Stall (V_s) &amp; Pod Sürüklemesi</span><strong>' + Engine.fmt(env.stallSpeedKeas, 1) + ' KEAS · -' + Engine.fmt(env.dragPenaltyKt, 0) + ' kt (' + env.externalPodCount + ' pod)</strong></div>' +
-          '<div class="calc-metric-box"><span>Ana Uçak Farkı</span><strong>' + (env.speedDiffKt >= 0 ? "+" : "") + Engine.fmt(env.speedDiffKt, 0) + ' kt / ' + (env.altDiffFt >= 0 ? "+" : "") + env.altDiffFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
+          '<div class="calc-metric-box"><span>Stall (V_s) &amp; Pod Sürüklemesi</span><strong>' + Engine.fmt(env.stallSpeedKeas, 1) + ' KEAS · ' + podDragCardTxt + '</strong></div>' +
+          '<div class="calc-metric-box"><span>Ana Uçak Farkı</span><strong>' + escHtml(spdDiffPrefix) + (env.speedDiffKt >= 0 ? "+" : "") + Engine.fmt(env.speedDiffKt, 0) + ' kt / ' + escHtml(altDiffPrefix) + (env.altDiffFt >= 0 ? "+" : "") + env.altDiffFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
           '<div class="calc-metric-box"><span>Refakat Süresi (' + env.availableFuelKg + ' kg yakıt)</span><strong>' + enduranceMetricVal + '</strong></div>' +
           '<div class="calc-metric-box"><span>' + tdMetricLabel + '</span><strong>' + tdMetricVal + '</strong></div>' +
           '<div class="calc-metric-box"><span>LOS Ufku (1,23·√h · Eşik: 162 NM)</span><strong>~' + env.losHorizonNm + ' NM' + (env.lowAltLosNm !== null ? ' · 9k ft: ~' + env.lowAltLosNm + ' NM (BLOS)' : '') + '</strong></div>' +
@@ -1242,7 +1251,11 @@
                   ? '~' + Engine.fmt(evalRes.envelope.achievableSpeedKt, 0) + ' kt / ~' + evalRes.envelope.achievableCeilingFt.toLocaleString("tr-TR") + ' ft (Tahmini)'
                   : escHtml(evalRes.envelope.speedBoundPrefix || "") + Engine.fmt(evalRes.envelope.achievableSpeedKt, 0) + ' kt (M ' + Engine.fmt(evalRes.envelope.achievableMach, 2) + ') / ' + escHtml(evalRes.envelope.ceilingBoundPrefix || "") + evalRes.envelope.achievableCeilingFt.toLocaleString("tr-TR") + ' ft') +
               '</td></tr>' +
-              '<tr><td>Dış Pod Sürükleme Cezası</td><td class="num-col">-' + Engine.fmt(evalRes.envelope.dragPenaltyKt, 0) + ' kt (' + evalRes.envelope.externalPodCount + ' pod)</td></tr>' +
+              '<tr><td>Dış Pod Sürükleme Cezası</td><td class="num-col">' +
+                ((evalRes.envelope.externalPodCount === 0 || evalRes.envelope.dragPenaltyKt < 0.5)
+                  ? '0 kt (pod yok)'
+                  : '-' + Engine.fmt(evalRes.envelope.dragPenaltyKt, 0) + ' kt (' + evalRes.envelope.externalPodCount + ' pod)') +
+              '</td></tr>' +
               '<tr><td>Refakat Süresi / LOS Ufku (Eşik: 60 dk / 162 NM)</td><td class="num-col">' +
                 (evalRes.envelope.fuelInfeasible
                   ? 'UYGULANAMAZ (Yakıt ≤ 0)'
@@ -1359,6 +1372,19 @@
           latOffset: [0, 20],
           altOffset: [-3000, 5000]
         };
+        const numSteps = {
+          mtow: 0.05,
+          thrust: 0.5,
+          genPower: 0.1,
+          altDerate: 1,
+          payloadCap: 5,
+          coolCap: 0.1,
+          eaBeams: 1,
+          formation: 1,
+          fwdOffset: 1,
+          latOffset: 1,
+          altOffset: 500
+        };
         const intKeys = ["altDerate", "payloadCap", "eaBeams", "formation", "fwdOffset", "latOffset", "altOffset"];
 
         const candidate = Object.assign({}, state, { payloads: Object.assign({}, state.payloads) });
@@ -1366,6 +1392,7 @@
         candidate.config = d.config;
         if (d.protoMode !== undefined) candidate.protoMode = d.protoMode;
         candidate.presetId = "";
+        const snappedFields = [];
 
         Object.keys(numRanges).forEach(function (k) {
           if (d[k] !== undefined) {
@@ -1379,7 +1406,14 @@
             if (d[k] < rng[0] || d[k] > rng[1]) {
               throw new Error("'" + k + "' alanı [" + rng[0] + " – " + rng[1] + "] aralığı dışında (" + d[k] + ").");
             }
-            candidate[k] = d[k];
+            const step = numSteps[k];
+            const decimals = step < 1 ? String(step).split(".")[1].length : 0;
+            let snapped = rng[0] + Math.round((d[k] - rng[0]) / step) * step;
+            snapped = Math.max(rng[0], Math.min(rng[1], Number(snapped.toFixed(decimals))));
+            if (Math.abs(snapped - d[k]) > 1e-9) {
+              snappedFields.push(k + ": " + d[k] + "→" + snapped);
+            }
+            candidate[k] = snapped;
           }
         });
 
@@ -1414,7 +1448,8 @@
         renderBudget();
         renderScenarioOptionsBar();
         onStateChanged();
-        showToast("Tasarım JSON dosyasından başarıyla doğrulandı ve yüklendi.");
+        const snapNote = snappedFields.length > 0 ? " (Sürgü adımına yuvarlandı: " + snappedFields.join(", ") + ")" : "";
+        showToast("Tasarım JSON dosyasından başarıyla doğrulandı ve yüklendi." + snapNote);
       } catch (err) {
         showToast("JSON içe aktarma reddedildi: " + err.message);
       }
