@@ -86,15 +86,28 @@
       achievableCeilingFt = Math.round(clamp(37600 + (state.thrust - 11.0) * 1800 - (state.mtow - 2.15) * 2400, 32000, 42000));
     } else {
       // Blok 1-B: Ortak jet gövde + dış pilon pod sürükleme cezası
-      // 2,15 t & 2 pod → 10 kN: ~440 kt (FAIL), 11 kN: ~456 kt (WARN), 12 kN: ~472 kt / 36.200 ft (OK)
+      // 2,15 t & 2 pod → 10 kN: ~440 kt / 33.200 ft (FAIL), 11 kN: ~456 kt / 35.200 ft (WARN), 12 kN: ~472 kt / 37.200 ft (OK)
       cleanCruiseKt = 472 + (state.thrust - 11.0) * 16.0 - (state.mtow - 2.15) * 26;
       dragPenaltyKt = externalPodCount * podPenalty;
       achievableSpeedKt = clamp(cleanCruiseKt - dragPenaltyKt, 340, 510);
-      achievableCeilingFt = Math.round(clamp(35700 + (state.thrust - 11.0) * 2000 - (state.mtow - 2.15) * 2600 - externalPodCount * 750, 27000, 40500));
+      achievableCeilingFt = Math.round(clamp(36700 + (state.thrust - 11.0) * 2000 - (state.mtow - 2.15) * 2600 - externalPodCount * 750, 27000, 40500));
     }
 
     const speedDiffKt = achievableSpeedKt - ac.cruiseSpeedKt;
     const altDiffFt = achievableCeilingFt - ac.altitudeFt;
+
+    // PDF Raporu TPM: 780 kg yakıtla refakat süresi (dk · eşik ≥60 dk, hedef 120 dk)
+    // Referans (2,15 t, 12 kN, 2 dış pod): KC-135R ~69 dk, A400M ~110 dk, C-130 transit ~88 dk (alçak 9k ft ~61 dk)
+    const baseEnduranceMap = { kc135r: 69, a400m: 110, c130: 88 };
+    const baseEndur = baseEnduranceMap[ac.id] || 69;
+    const dragEndurFactor = cfg.id === "blok2a" ? 1.12 : (cfg.id === "confc" ? 1.25 : clamp(1.0 + (2 - externalPodCount) * 0.04, 0.90, 1.10));
+    const massEndurFactor = clamp(1.0 - (state.mtow - 2.15) * 0.18, 0.84, 1.14);
+    const enduranceMin = Math.round(baseEndur * dragEndurFactor * massEndurFactor);
+    const lowAltEnduranceMin = ac.id === "c130" ? Math.round(61 * dragEndurFactor * massEndurFactor) : null;
+
+    // PDF Raporu TPM: LOS Veri Bağı Ufku (NM · 300 km = 162 NM eşiği, 1,27 * sqrt(h_ft) yer+hava)
+    const losHorizonNm = Math.round(1.27 * Math.sqrt(ac.altitudeFt));
+    const lowAltLosNm = ac.id === "c130" ? Math.round(1.27 * Math.sqrt(9000)) : null; // ~120–124 NM → Röle/BLOS gerekir
 
     let envStatus = "ok";
     if (speedDiffKt < -15 || altDiffFt < -2000 || (cfg.id !== "confc" && ac.id === "kc135r" && thrustMarginRatio < 1.10)) {
@@ -107,12 +120,22 @@
       ? "(Turboprop sınıfı, MTOW=" + fmt(state.mtow, 2) + " ton)"
       : "(İtki=" + fmt(state.thrust, 1) + " kN, MTOW=" + fmt(state.mtow, 2) + " ton, T/W=" + fmt(twRatio, 2) + ", Tanker İtki Oranı=" + fmt(thrustMarginRatio, 2) + " [eşik ≥1,15])";
 
+    const endurLine = lowAltEnduranceMin !== null
+      ? "Refakat Süresi (~780 kg yakıt) = " + enduranceMin + " dk (transit) / " + lowAltEnduranceMin + " dk (9.000 ft alçak evre · eşik ≥60 dk, hedef 120 dk)"
+      : "Refakat Süresi (~780 kg yakıt) = " + enduranceMin + " dk  (Eşik ≥60 dk, Hedef 120 dk)";
+
+    const losLine = lowAltLosNm !== null
+      ? "LOS Veri Bağı Ufku = ~" + losHorizonNm + " NM (28k ft) / ~" + lowAltLosNm + " NM (9k ft < 162 NM [300 km] → Röle/BLOS gerekir)"
+      : "LOS Veri Bağı Ufku = ~" + losHorizonNm + " NM  (300 km = 162 NM görev yarıçapı eşiği sağlanıyor)";
+
     const envFormula = [
       "Konfigürasyon: " + cfg.name + " | Dış Pod Sayısı: " + externalPodCount,
       "Temiz Seyir Hızı V_temiz = " + fmt(cleanCruiseKt, 1) + " kt  " + propDesc,
       "Dış Pod Sürükleme Cezası ΔV_pod = -" + fmt(dragPenaltyKt, 1) + " kt (" + podPenalty + " kt/pod)",
       "Ulaşılabilir Seyir Hızı V_net = " + fmt(achievableSpeedKt, 1) + " kt  (Gereksinim: " + ac.cruiseSpeedKt + " kt → Fark: " + (speedDiffKt >= 0 ? "+" : "") + fmt(speedDiffKt, 1) + " kt)",
-      "Ulaşılabilir Tavan H_net = " + achievableCeilingFt.toLocaleString("tr-TR") + " ft  (Gereksinim: " + ac.altitudeFt.toLocaleString("tr-TR") + " ft → Fark: " + (altDiffFt >= 0 ? "+" : "") + altDiffFt.toLocaleString("tr-TR") + " ft)"
+      "Ulaşılabilir Tavan H_net = " + achievableCeilingFt.toLocaleString("tr-TR") + " ft  (Gereksinim: " + ac.altitudeFt.toLocaleString("tr-TR") + " ft → Fark: " + (altDiffFt >= 0 ? "+" : "") + altDiffFt.toLocaleString("tr-TR") + " ft)",
+      endurLine,
+      losLine
     ].join("\n");
 
     // ------------------------------------------------------------------------
@@ -350,6 +373,10 @@
         achievableCeilingFt: achievableCeilingFt,
         speedDiffKt: speedDiffKt,
         altDiffFt: altDiffFt,
+        enduranceMin: enduranceMin,
+        lowAltEnduranceMin: lowAltEnduranceMin,
+        losHorizonNm: losHorizonNm,
+        lowAltLosNm: lowAltLosNm,
         formula: envFormula
       },
       swapc: {

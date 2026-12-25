@@ -539,6 +539,8 @@
           '<div class="calc-metric-box"><span>Ulaşılabilir Tavan</span><strong>' + env.achievableCeilingFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
           '<div class="calc-metric-box"><span>Dış Pod Sürükleme Cezası</span><strong>-' + Engine.fmt(env.dragPenaltyKt, 0) + ' kt (' + env.externalPodCount + ' pod)</strong></div>' +
           '<div class="calc-metric-box"><span>Ana Uçak Farkı</span><strong>' + (env.speedDiffKt >= 0 ? "+" : "") + Engine.fmt(env.speedDiffKt, 0) + ' kt / ' + (env.altDiffFt >= 0 ? "+" : "") + env.altDiffFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
+          '<div class="calc-metric-box"><span>Refakat Süresi (~780 kg yakıt)</span><strong>' + env.enduranceMin + ' dk' + (env.lowAltEnduranceMin !== null ? ' · 9k ft: ' + env.lowAltEnduranceMin + ' dk' : '') + '</strong></div>' +
+          '<div class="calc-metric-box"><span>LOS Veri Bağı Ufku (Eşik: 162 NM)</span><strong>~' + env.losHorizonNm + ' NM' + (env.lowAltLosNm !== null ? ' · 9k ft: ~' + env.lowAltLosNm + ' NM (BLOS)' : '') + '</strong></div>' +
         '</div>' +
         '<details class="formula-details"><summary>Formül ve Sayısal Açılım</summary><div class="formula-body">' + escHtml(env.formula) + '</div></details>' +
       '</div>' +
@@ -1218,6 +1220,7 @@
               '<tr><td>MTOW / Turbofan İtki</td><td class="num-col">' + Engine.fmt(state.mtow, 2) + ' ton / ' + Engine.fmt(state.thrust, 1) + ' kN</td></tr>' +
               '<tr><td>Ulaşılabilir Seyir Hızı / Tavan</td><td class="num-col">' + Engine.fmt(evalRes.envelope.achievableSpeedKt, 0) + ' kt / ' + evalRes.envelope.achievableCeilingFt.toLocaleString("tr-TR") + ' ft</td></tr>' +
               '<tr><td>Dış Pod Sürükleme Cezası</td><td class="num-col">-' + Engine.fmt(evalRes.envelope.dragPenaltyKt, 0) + ' kt (' + evalRes.envelope.externalPodCount + ' pod)</td></tr>' +
+              '<tr><td>Refakat Süresi / LOS Ufku (Eşik: 60 dk / 162 NM)</td><td class="num-col">' + evalRes.envelope.enduranceMin + ' dk / ~' + evalRes.envelope.losHorizonNm + ' NM' + (evalRes.envelope.lowAltLosNm !== null ? ' (9k ft: ' + evalRes.envelope.lowAltEnduranceMin + ' dk / ~' + evalRes.envelope.lowAltLosNm + ' NM BLOS)' : '') + '</td></tr>' +
               '<tr><td>Toplam Kütle (+Balast) / Ağırlık Marjı</td><td class="num-col">' + evalRes.swapc.totalCarriedMassKg + ' kg / %' + Engine.fmt(evalRes.swapc.weightMarginPct, 1) + '</td></tr>' +
               '<tr><td>R05 İrtifa Düşüşü (%' + state.altDerate + ') Sonrası Güç Marjı</td><td class="num-col">%' + Engine.fmt(evalRes.swapc.powerMarginPct, 1) + ' (' + Engine.fmt(evalRes.swapc.activePowerKw, 2) + '/' + Engine.fmt(evalRes.swapc.netGenPowerKw, 2) + ' kW)</td></tr>' +
               '<tr><td>R05 Sonrası Termal Soğutma Marjı</td><td class="num-col">%' + Engine.fmt(evalRes.swapc.coolMarginPct, 1) + '</td></tr>' +
