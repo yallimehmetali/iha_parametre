@@ -539,7 +539,8 @@
           '<div class="calc-metric-box"><span>Ulaşılabilir Tavan</span><strong>' + env.achievableCeilingFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
           '<div class="calc-metric-box"><span>Dış Pod Sürükleme Cezası</span><strong>-' + Engine.fmt(env.dragPenaltyKt, 0) + ' kt (' + env.externalPodCount + ' pod)</strong></div>' +
           '<div class="calc-metric-box"><span>Ana Uçak Farkı</span><strong>' + (env.speedDiffKt >= 0 ? "+" : "") + Engine.fmt(env.speedDiffKt, 0) + ' kt / ' + (env.altDiffFt >= 0 ? "+" : "") + env.altDiffFt.toLocaleString("tr-TR") + ' ft</strong></div>' +
-          '<div class="calc-metric-box"><span>Refakat Süresi (~780 kg yakıt)</span><strong>' + env.enduranceMin + ' dk' + (env.lowAltEnduranceMin !== null ? ' · 9k ft: ' + env.lowAltEnduranceMin + ' dk' : '') + '</strong></div>' +
+          '<div class="calc-metric-box"><span>Refakat Süresi (' + env.availableFuelKg + ' kg yakıt)</span><strong>' + env.enduranceMin + ' dk' + (env.lowAltEnduranceMin !== null ? ' · 9k ft: ' + env.lowAltEnduranceMin + ' dk' : '') + '</strong></div>' +
+          '<div class="calc-metric-box"><span>İteratif T/D · L/D · 60 dk MTOW</span><strong>T/D ' + Engine.fmt(env.thrustMarginRatio, 2) + ' · L/D ' + Engine.fmt(env.aeroLD, 1) + ' · ' + env.convergedMtowKg + ' kg</strong></div>' +
           '<div class="calc-metric-box"><span>LOS Veri Bağı Ufku (Eşik: 162 NM)</span><strong>~' + env.losHorizonNm + ' NM' + (env.lowAltLosNm !== null ? ' · 9k ft: ~' + env.lowAltLosNm + ' NM (BLOS)' : '') + '</strong></div>' +
         '</div>' +
         '<details class="formula-details"><summary>Formül ve Sayısal Açılım</summary><div class="formula-body">' + escHtml(env.formula) + '</div></details>' +
