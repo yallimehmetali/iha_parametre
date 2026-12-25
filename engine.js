@@ -66,10 +66,12 @@
     let achievableSpeedKt = 0;
     let achievableCeilingFt = 0;
 
+    const podPenalty = cfg.podDragPenaltyKtPerPod !== undefined ? cfg.podDragPenaltyKtPerPod : 8;
+
     if (cfg.id === "confc") {
-      // Pervaneli / turboprop sınıfı: 460 kt tanker zarfına fiziksel olarak yetişemez
-      cleanCruiseKt = 240 + (state.thrust - 15) * 2.4 - (state.mtow - 1.5) * 14;
-      dragPenaltyKt = externalPodCount * 10;
+      // Pervaneli / turboprop sınıfı: turbofan itkisi uygulanmaz, 460 kt tanker zarfına yetişemez
+      cleanCruiseKt = 245 - (state.mtow - 1.5) * 18;
+      dragPenaltyKt = externalPodCount * podPenalty;
       achievableSpeedKt = clamp(cleanCruiseKt - dragPenaltyKt, 175, 275);
       achievableCeilingFt = Math.round(clamp(27500 - externalPodCount * 800 - (state.mtow - 1.5) * 1800, 20000, 28500));
     } else if (cfg.id === "blok2a") {
@@ -81,7 +83,7 @@
     } else {
       // Blok 1-B: Ortak jet gövde + dış pilon pod sürükleme cezası
       cleanCruiseKt = 418 + (state.thrust - 15) * 11.2 - (state.mtow - 1.5) * 20;
-      dragPenaltyKt = externalPodCount * 9;
+      dragPenaltyKt = externalPodCount * podPenalty;
       achievableSpeedKt = clamp(cleanCruiseKt - dragPenaltyKt, 340, 505);
       achievableCeilingFt = Math.round(clamp(32500 + (state.thrust - 15) * 900 - (state.mtow - 1.5) * 2200 - externalPodCount * 750, 27000, 39500));
     }
@@ -96,10 +98,14 @@
       envStatus = "warn";
     }
 
+    const propDesc = cfg.id === "confc"
+      ? "(Turboprop sınıfı, MTOW=" + fmt(state.mtow, 1) + " ton)"
+      : "(İtki=" + fmt(state.thrust, 1) + " kN, MTOW=" + fmt(state.mtow, 1) + " ton)";
+
     const envFormula = [
       "Konfigürasyon: " + cfg.name + " | Dış Pod Sayısı: " + externalPodCount,
-      "Temiz Seyir Hızı V_temiz = " + fmt(cleanCruiseKt, 1) + " kt  (İtki=" + fmt(state.thrust, 1) + " kN, MTOW=" + fmt(state.mtow, 1) + " ton)",
-      "Dış Pod Sürükleme Cezası ΔV_pod = -" + fmt(dragPenaltyKt, 1) + " kt",
+      "Temiz Seyir Hızı V_temiz = " + fmt(cleanCruiseKt, 1) + " kt  " + propDesc,
+      "Dış Pod Sürükleme Cezası ΔV_pod = -" + fmt(dragPenaltyKt, 1) + " kt (" + podPenalty + " kt/pod)",
       "Ulaşılabilir Seyir Hızı V_net = " + fmt(achievableSpeedKt, 1) + " kt  (Gereksinim: " + ac.cruiseSpeedKt + " kt → Fark: " + (speedDiffKt >= 0 ? "+" : "") + fmt(speedDiffKt, 1) + " kt)",
       "Ulaşılabilir Tavan H_net = " + achievableCeilingFt.toLocaleString("tr-TR") + " ft  (Gereksinim: " + ac.altitudeFt.toLocaleString("tr-TR") + " ft → Fark: " + (altDiffFt >= 0 ? "+" : "") + altDiffFt.toLocaleString("tr-TR") + " ft)"
     ].join("\n");
@@ -142,6 +148,11 @@
     const netCoolCapKw = state.coolCap * derateFactor;
     const coolMarginPct = netCoolCapKw > 0 ? ((netCoolCapKw - activePowerKw) / netCoolCapKw) * 100 : -100;
 
+    const inSortieBand = activeMassKg <= req.targetWeightBandKg[1] && activePowerKw <= req.targetPowerBandKw[1];
+    const sortieBandNote = inSortieBand
+      ? "Aktif sorti yükü (" + activeMassKg + " kg / " + fmt(activePowerKw, 2) + " kW) SRR sorti hedef bandı (~80–100 kg / 1,5–2,0 kW) içindedir."
+      : "Tam paket eşzamanlı yükü (" + activeMassKg + " kg / " + fmt(activePowerKw, 2) + " kW) nominal sorti bandını (~80–100 kg / 1,5–2,0 kW) aşar; marjlar yüksek kapasite ile karşılanmalıdır.";
+
     let swapStatus = "ok";
     if (weightMarginPct < 5 || powerMarginPct < 5 || coolMarginPct < 5) {
       swapStatus = "fail";
@@ -154,7 +165,8 @@
     }
 
     const swapFormula = [
-      "Aktif Görev Yükü Kütlesi = " + fmt(activeMassKg, 0) + " kg  +  Balast = " + fmt(ballastKg, 0) + " kg  → Toplam = " + fmt(totalCarriedMassKg, 0) + " kg",
+      "Aktif Görev Yükü = " + fmt(activeMassKg, 0) + " kg / " + fmt(activePowerKw, 2) + " kW  (SRR Sorti Bandı: ~" + req.targetWeightBandKg[0] + "–" + req.targetWeightBandKg[1] + " kg / " + fmt(req.targetPowerBandKw[0], 1) + "–" + fmt(req.targetPowerBandKw[1], 1) + " kW)",
+      "Taşınan Toplam Kütle = " + fmt(activeMassKg, 0) + " kg + Balast " + fmt(ballastKg, 0) + " kg = " + fmt(totalCarriedMassKg, 0) + " kg",
       "Ağırlık Marjı = (" + state.payloadCap + " - " + totalCarriedMassKg + ") / " + state.payloadCap + " × 100 = %" + fmt(weightMarginPct, 1) + "  (SRR Hedef ≥ %15)",
       "R05 Net Jeneratör Gücü = " + fmt(state.genPower, 1) + " kW × (1 - " + state.altDerate + "/100) = " + fmt(netGenPowerKw, 2) + " kW",
       "Elektrik Güç Marjı = (" + fmt(netGenPowerKw, 2) + " - " + fmt(activePowerKw, 2) + ") / " + fmt(netGenPowerKw, 2) + " × 100 = %" + fmt(powerMarginPct, 1) + "  (SRR Hedef ≥ %20)",
@@ -166,17 +178,22 @@
     // 3. Burn-Through & J/S Analizi
     // ------------------------------------------------------------------------
     const eaActive = Boolean(state.payloads.ea);
+    const isP1IsrSortie = state.protoMode === "p1" && !eaActive;
+    const isCuasOnlySortie = state.aircraft === "c130" && Boolean(state.payloads.cuas) && !eaActive;
+    const standInLost = speedDiffKt < -15;
     const beams = Number(state.eaBeams) || 1;
     const formation = Number(state.formation) || 1;
     const formFactor = formation === 2 ? 1.48 : 1.0;
     const decoyFactor = state.decoy ? 1.18 : 1.0;
-    const geomStandInRatio = clamp(1.0 + Math.max(0, state.fwdOffset) / 72, 0.90, 1.56);
+    const rawStandInRatio = clamp(1.0 + state.fwdOffset / 72, 0.85, 1.56);
+    const geomStandInRatio = standInLost ? 0.55 : rawStandInRatio;
 
     let jsLinear = 0;
     let jsDb = -99;
     let rangeReductionPct = 0;
     let burnThroughKm = ac.baseThreatRangeKm;
     let btStatus = "ok";
+    let btLabel = "";
 
     if (eaActive) {
       // J/S ∝ (Pj * Gj * K_kol * K_yem * (Rt/Rj)^2) / (sigma_ana_ucak * N_huzme)
@@ -188,38 +205,55 @@
       burnThroughKm = clamp(ac.baseThreatRangeKm / radarFactor, 26, ac.baseThreatRangeKm);
       rangeReductionPct = ((ac.baseThreatRangeKm - burnThroughKm) / ac.baseThreatRangeKm) * 100;
 
-      if (rangeReductionPct < 24) {
+      if (standInLost || rangeReductionPct < 24) {
         btStatus = "fail";
       } else if (rangeReductionPct < 35) {
         btStatus = "warn";
       } else {
         btStatus = "ok";
       }
+      btLabel = standInLost ? "ÖN KORİDOR KAYBI" : statusLabel(btStatus);
+    } else if (isP1IsrSortie) {
+      rangeReductionPct = 0;
+      burnThroughKm = ac.baseThreatRangeKm;
+      btStatus = "ok";
+      btLabel = "P1 ISR · EA HARİÇ";
+    } else if (isCuasOnlySortie) {
+      rangeReductionPct = 0;
+      burnThroughKm = ac.baseThreatRangeKm;
+      btStatus = "ok";
+      btLabel = "C-UAS · RADAR EA HARİÇ";
     } else if (state.decoy) {
       rangeReductionPct = 14;
       burnThroughKm = ac.baseThreatRangeKm * 0.86;
       btStatus = "warn";
+      btLabel = statusLabel(btStatus);
     } else {
       rangeReductionPct = 0;
       burnThroughKm = ac.baseThreatRangeKm;
       btStatus = "fail";
+      btLabel = statusLabel(btStatus);
     }
 
     const btFormula = eaActive
       ? [
           "Temel Bağıntı: J/S ∝ (P_j · G_j · K_kol · K_yem · (R_t/R_j)²) / (σ_ana uçak · N_hüzme)",
           "P_j = 1,10 kW | σ_ana uçak = " + ac.rcsM2 + " m² (" + ac.shortName + ") | N_hüzme = " + beams + " | Kol = " + formation + "'li",
-          "İleri Ofset Kazanç Oranı (R_t/R_j) = " + fmt(geomStandInRatio, 2) + " | Konf. D RF Yemi = " + (state.decoy ? "Açık (×1,18)" : "Kapalı"),
+          "İleri Ofset Kazanç Oranı (R_t/R_j) = " + fmt(geomStandInRatio, 2) + (standInLost ? " (Hız yetersizliği nedeniyle ön koridor kaybı!)" : "") + " | Konf. D RF Yemi = " + (state.decoy ? "Açık (×1,18)" : "Kapalı"),
           "Göreceli J/S = " + fmt(jsLinear, 2) + " (" + (jsDb >= 0 ? "+" : "") + fmt(jsDb, 1) + " dB)",
           "Baz Tehdit Menzili R_0 = " + ac.baseThreatRangeKm + " km → Burn-Through R_bt = " + fmt(burnThroughKm, 1) + " km",
           "Tespit/Kilit Menzili Daralması = %" + fmt(rangeReductionPct, 1)
         ].join("\n")
-      : [
-          "EA Karıştırma Podu kapalı. Aktif RF karıştırma sağlanmıyor.",
-          state.decoy
-            ? "Yalnızca Konfigürasyon D RF Yemi açık (~%14 aldatma etkisi; R_bt ≈ " + fmt(burnThroughKm, 1) + " km)."
-            : "Baz Tehdit Menzili R_0 = " + ac.baseThreatRangeKm + " km (Daralma: %0)."
-        ].join("\n");
+      : (isP1IsrSortie
+          ? "P1 (ISR) Prototip Modu: Bu asimetrik prototip yalnızca ES + SAR/GMTI + EO/IR keşif/teşhis testleri için yapılandırılmıştır; aktif EA karıştırma P2 prototipinde doğrulanır (K1)."
+          : (isCuasOnlySortie
+              ? "C-130 C-UAS Sürü Sortisi: Standart radar EA podu yerine ISM/C2 + GNSS C-UAS podu takılıdır; alçak irtifa sürü savunması odaklıdır."
+              : [
+                  "EA Karıştırma Podu kapalı. Aktif RF karıştırma sağlanmıyor.",
+                  state.decoy
+                    ? "Yalnızca Konfigürasyon D RF Yemi açık (~%14 aldatma etkisi; R_bt ≈ " + fmt(burnThroughKm, 1) + " km)."
+                    : "Baz Tehdit Menzili R_0 = " + ac.baseThreatRangeKm + " km (Daralma: %0)."
+                ].join("\n")));
 
     // ------------------------------------------------------------------------
     // 4. EMC, Dost Ateşi (Fratricide) & İz Türbülansı Güvenlik Kontrolleri
@@ -247,7 +281,7 @@
     const actions = [];
 
     if (cfg.id === "confc") {
-      actions.push("Konfigürasyon C (turboprop) " + ac.shortName + " (" + ac.speedText + ") zarfına yetişemez; ortak jet gövdeli Blok 1-B veya Blok 2-A'ya geçin.");
+      actions.push("Konfigürasyon C (turboprop) " + ac.shortName + " (" + ac.speedText + ") zarfına yetişemez ve ön koridor (stand-in) EA geometrisini koruyamaz; ortak jet gövdeli Blok 1-B veya Blok 2-A'ya geçin.");
     } else if (envStatus !== "ok") {
       if (speedDiffKt < 0) {
         actions.push("Seyir hızı gereksiniminin " + fmt(Math.abs(speedDiffKt), 1) + " kt altında: Turbofan itkisini artırın, dış pod sayısını azaltın veya dış podsuz Blok 2-A modüler buruna geçin.");
@@ -270,9 +304,11 @@
     if (coolMarginPct < req.minCoolingMarginPct) {
       actions.push("R05 irtifa düşüşü sonrası termal soğutma marjı %" + fmt(coolMarginPct, 1) + " (<%20 SRR): Soğutma kapasitesini artırın.");
     }
-    if (!eaActive) {
-      actions.push("Aktif EA Karıştırma Podu kapalı: Tehdit kilit menzilini daraltmak için EA podunu etkinleştirin (P1 yalnızca ISR sortisi değilse).");
-    } else if (btStatus !== "ok") {
+    if (!eaActive && !isP1IsrSortie && !isCuasOnlySortie) {
+      actions.push("Aktif EA Karıştırma Podu kapalı: Tehdit kilit menzilini daraltmak için EA podunu etkinleştirin.");
+    } else if (eaActive && standInLost) {
+      actions.push("Ön koridor kaybı: Refakatçi hız yetersizliği nedeniyle ana uçağın gerisinde kaldığından EA Burn-Through etkinliği düşüyor.");
+    } else if (eaActive && btStatus !== "ok") {
       actions.push("Burn-through daralması %" + fmt(rangeReductionPct, 1) + " ile sınırlı: AESA hüzme bölme sayısını azaltın, ileri ofseti artırın veya 2'li refakatçi kolu / Konf. D RF yemi ekleyin.");
     }
     if (emcBlindFail) {
@@ -317,6 +353,8 @@
         activeMassKg: activeMassKg,
         ballastKg: ballastKg,
         ballastNote: ballastNote,
+        sortieBandNote: sortieBandNote,
+        inSortieBand: inSortieBand,
         totalCarriedMassKg: totalCarriedMassKg,
         weightMarginPct: weightMarginPct,
         activePowerKw: activePowerKw,
@@ -329,7 +367,7 @@
       },
       burnThrough: {
         status: btStatus,
-        label: statusLabel(btStatus),
+        label: btLabel,
         eaActive: eaActive,
         jsLinear: jsLinear,
         jsDb: jsDb,
@@ -360,7 +398,12 @@
    */
   function evaluateScenario(state, scenarioId, simOpts) {
     const opts = Object.assign({ sc3Mode: "3a", groundCuas: true }, simOpts || {});
-    const evalBase = evaluateDesign(state);
+    // Senaryoya ait ana uçağı kullan (Sc1/Sc4: KC-135R, Sc2: A400M, Sc3: C-130, Sc5: seçili uçak)
+    const scAircraft = scenarioId === "sc1" || scenarioId === "sc4"
+      ? "kc135r"
+      : (scenarioId === "sc2" ? "a400m" : (scenarioId === "sc3" ? "c130" : state.aircraft));
+    const scState = Object.assign({}, state, { aircraft: scAircraft });
+    const evalBase = evaluateDesign(scState);
     const speedKt = evalBase.envelope.achievableSpeedKt;
     const ceilingFt = evalBase.envelope.achievableCeilingFt;
     const pl = state.payloads;
@@ -402,14 +445,15 @@
 
     if (scenarioId === "sc1") {
       // Senaryo 1: KC-135R 460 kt, 30.000 ft, uzun menzilli IADS + HVAA avcısı
-      if (speedKt < 445 || ceilingFt < 29000) {
+      if (speedKt < 445 || ceilingFt < 28000) {
         flags.lagging = true;
+        flags.ceilingShort = ceilingFt < 28000;
         cEnv.status = "fail";
-        cEnv.note = "Ulaşılabilir hız " + fmt(speedKt, 0) + " kt (<460 kt); refakatçi KC-135R'nin gerisinde kalıyor!";
+        cEnv.note = "Ulaşılabilir zarf " + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft (<460 kt / 30.000 ft); refakatçi KC-135R'nin gerisinde kalıyor!";
       } else if (speedKt < 460 || ceilingFt < 30000) {
-        flags.lagging = true;
+        flags.lagging = speedKt < 460;
         cEnv.status = "warn";
-        cEnv.note = "Hız " + fmt(speedKt, 0) + " kt ile 460 kt zarfında sınırda.";
+        cEnv.note = "Zarf " + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft ile sınırda.";
       } else {
         cEnv.note = fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft — KC-135R zarfı tam karşılanıyor.";
       }
@@ -427,7 +471,12 @@
       if (!pl.ea) {
         cEw.status = "fail";
         cEw.note = "EA podu kapalı; uzun menzilli SAM/HVAA burn-through daraltılamıyor.";
-      } else if (evalBase.burnThrough.rangeReductionPct < 30 || Number(state.eaBeams) >= 3) {
+      } else if (flags.lagging || evalBase.burnThrough.rangeReductionPct < 24) {
+        cEw.status = "fail";
+        cEw.note = flags.lagging
+          ? "Ön koridor kaybı nedeniyle EA Burn-Through etkinliği yetersiz (%" + fmt(evalBase.burnThrough.rangeReductionPct, 0) + ")."
+          : "Hüzme bölme/RCS nedeniyle menzil daralması %" + fmt(evalBase.burnThrough.rangeReductionPct, 0) + " (<%24) ile yetersiz!";
+      } else if (evalBase.burnThrough.rangeReductionPct < 35 || Number(state.eaBeams) >= 3) {
         cEw.status = "warn";
         cEw.note = "Hüzme bölme/RCS nedeniyle menzil daralması %" + fmt(evalBase.burnThrough.rangeReductionPct, 0) + " ile sınırlı.";
       } else {
@@ -446,9 +495,9 @@
     } else if (scenarioId === "sc2") {
       // Senaryo 2: A400M 390–410 kt, 37.000 ft → alçak yaklaşma, Left-of-Launch + MANPADS + optik SACLOS
       flags.manpadsSelfProt = true;
-      if (speedKt < 385 || ceilingFt < 34500) {
+      if (speedKt < 385 || ceilingFt < 35000) {
         flags.lagging = speedKt < 385;
-        flags.ceilingShort = ceilingFt < 34500;
+        flags.ceilingShort = ceilingFt < 35000;
         cEnv.status = "fail";
         cEnv.note = "Tavan " + ceilingFt.toLocaleString("tr-TR") + " ft / Hız " + fmt(speedKt, 0) + " kt — A400M 37.000 ft transitine yetmiyor.";
       } else if (ceilingFt < 37000 || speedKt < 400) {
@@ -552,13 +601,17 @@
           : (flags.goAround ? "İniş iptali/pas geçirme ile C-130 kurtarıldı ancak tahliye ertelendi." : "Yer C-UAS ağı Link 16 verisiyle sürüyü durdurdu; C-130 güvenle indi.");
       }
     } else if (scenarioId === "sc4") {
-      // Senaryo 4: Çok Eksenli Saldırı & HOJ/ARM Füzesi
-      if (speedKt < 445) {
-        flags.lagging = true;
+      // Senaryo 4: Çok Eksenli Saldırı & HOJ/ARM Füzesi (KC-135R 460 kt / 30.000 ft)
+      if (speedKt < 445 || ceilingFt < 28000) {
+        flags.lagging = speedKt < 445;
+        flags.ceilingShort = ceilingFt < 28000;
         cEnv.status = "fail";
-        cEnv.note = "Hız (" + fmt(speedKt, 0) + " kt) iki eksenli yüksek irtifa refakati için yetersiz.";
+        cEnv.note = "Zarf (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) iki eksenli yüksek irtifa refakati için yetersiz.";
+      } else if (speedKt < 460 || ceilingFt < 30000) {
+        cEnv.status = "warn";
+        cEnv.note = "Zarf (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) 460 kt / 30.000 ft sınırında.";
       } else {
-        cEnv.note = "Yüksek irtifa çok eksenli koridor hızı (" + fmt(speedKt, 0) + " kt) uygun.";
+        cEnv.note = "Yüksek irtifa çok eksenli koridor zarfı (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) uygun.";
       }
 
       if (!pl.es || safety.emcBlindFail) {
@@ -598,8 +651,13 @@
       }
     } else if (scenarioId === "sc5") {
       // Senaryo 5: İleri IADS (Bistatik 60-90°, PCL) + GNSS Spoofing / C2 + İç Emniyet
-      if (speedKt < 385 || ceilingFt < 31000) {
+      if (speedKt < 340 || ceilingFt < 28000) {
         flags.lagging = true;
+        flags.ceilingShort = ceilingFt < 28000;
+        cEnv.status = "fail";
+        cEnv.note = "Zarf (" + fmt(speedKt, 0) + " kt / " + ceilingFt.toLocaleString("tr-TR") + " ft) ileri IADS gölge koridoru manevrası için yetersiz!";
+      } else if (speedKt < 385 || ceilingFt < 31000) {
+        flags.lagging = speedKt < 385;
         cEnv.status = "warn";
         cEnv.note = "İleri IADS kaçınma manevrası için hız/irtifa marjı dar (" + fmt(speedKt, 0) + " kt).";
       } else {
@@ -630,6 +688,12 @@
       } else {
         cSur.note = "GNSS Spoofing reddedildi; C2 kaybında saf INS/RTB + zeroization koruması aktif.";
       }
+    }
+
+    // R04 / R05 SWaP-C aşırı yüklenmesi (marj < %5) senaryoya yansır — aşırı yüklü tasarım sessizce GEÇTİ alamaz
+    if (evalBase.swapc.status === "fail") {
+      cEnv.status = "fail";
+      cEnv.note += " [R04/R05 SWaP-C AŞIMI: Ağırlık/Güç/Soğutma marjı <%5 — görev yükü sürdürülemez!]";
     }
 
     const criteria = [cEnv, cDet, cEw, cSur, cSaf];

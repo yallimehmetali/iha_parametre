@@ -443,8 +443,10 @@
     $("inp-mtow").value = state.mtow;
     $("out-mtow").textContent = Engine.fmt(state.mtow, 1) + " ton";
 
+    const isTurboprop = state.config === "confc";
     $("inp-thrust").value = state.thrust;
-    $("out-thrust").textContent = Engine.fmt(state.thrust, 1) + " kN";
+    $("inp-thrust").disabled = isTurboprop;
+    $("out-thrust").textContent = isTurboprop ? "Turboprop (kN uygulanmaz)" : Engine.fmt(state.thrust, 1) + " kN";
 
     $("inp-gen-power").value = state.genPower;
     $("out-gen-power").textContent = Engine.fmt(state.genPower, 1) + " kW";
@@ -564,6 +566,7 @@
           '<div class="meter-track"><div class="meter-fill ' + meterClass(marginStatus(sw.coolMarginPct, 20)) + '" style="width:' + cBarPct.toFixed(0) + '%"></div></div>' +
         '</div>' +
         '<p class="small-muted mt-10">' + escHtml(sw.ballastNote) + '</p>' +
+        '<p class="small-muted mt-10">' + escHtml(sw.sortieBandNote) + '</p>' +
         '<details class="formula-details"><summary>Formül ve Sayısal Açılım</summary><div class="formula-body">' + escHtml(sw.formula) + '</div></details>' +
       '</div>' +
 
@@ -1228,7 +1231,7 @@
           '<div class="table-wrap mt-12"><table class="data-table">' +
             '<tbody>' +
               '<tr><td>Tehdit Menzili Daralması / Burn-Through</td><td class="num-col">%' + Engine.fmt(evalRes.burnThrough.rangeReductionPct, 1) + ' / ' + Engine.fmt(evalRes.burnThrough.burnThroughKm, 1) + ' km</td></tr>' +
-              '<tr><td>Refakat Geometrisi (İleri / Yanal / İrtifa)</td><td class="num-col">+' + state.fwdOffset + ' km / ' + state.latOffset + ' km / ' + (state.altOffset >= 0 ? "+" : "") + state.altOffset + ' ft</td></tr>' +
+              '<tr><td>Refakat Geometrisi (İleri / Yanal / İrtifa)</td><td class="num-col">' + (state.fwdOffset >= 0 ? "+" : "") + state.fwdOffset + ' km / ' + state.latOffset + ' km / ' + (state.altOffset >= 0 ? "+" : "") + state.altOffset + ' ft</td></tr>' +
               '<tr><td>R01 EA–ES Blanking Durumu</td><td class="num-col">' + Engine.statusLabel(evalRes.safety.emcStatus) + '</td></tr>' +
               '<tr><td>R06 Dost Ateşi (Nulling / Notching)</td><td class="num-col">' + Engine.statusLabel(evalRes.safety.fratStatus) + '</td></tr>' +
               '<tr><td>R06 İz Türbülansı (Wake Turbulence)</td><td class="num-col">' + Engine.statusLabel(evalRes.safety.wakeStatus) + '</td></tr>' +
