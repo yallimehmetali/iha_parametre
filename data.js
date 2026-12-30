@@ -164,8 +164,8 @@
         baseSpeedFactor: 1.0,
         podDragPenaltyKtPerPod: 8,
         maxCeilingBaseFt: 36500,
-        summary: "Ortak refakatçi gövdesi (2,1–2,2 ton MTOW, ~780 kg yakıt, 11–12 kN turbofan) + dış pilonlarda EA (~45 kg, 1,1 kW) ve ES (~30 kg, 400 W) podları + gövde altı EO/IR taret ve kompakt SAR/GMTI.",
-        envelopeText: "2,1–2,2 ton MTOW · 11–12 kN turbofan · 335–460 kt / ≥30.000 ft",
+        summary: "Ortak refakatçi gövdesi (2,1–2,2 ton MTOW, ~780 kg yakıt, 8–12 kN turbofan sınıfı) + dış pilonlarda EA (~45 kg, 1,1 kW) ve ES (~30 kg, 400 W) podları + gövde altı EO/IR taret ve kompakt SAR/GMTI.",
+        envelopeText: "2,1–2,2 ton MTOW · 8–12 kN turbofan · Blok 1 335–420 kt (Tanker 398 kt) / ≥30.000 ft",
         payloadArch: "Harici pilon EA + ES podları, gövde altı EO/IR taret + SAR/GMTI",
         dragAndTurnaround: "Dış pod sürükleme cezası mevcut · standart pilon değişimi",
         rolePriority: "36 ay / 9 kapı öncelikli ana geliştirme hattı (Blok 1)"

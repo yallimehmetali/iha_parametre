@@ -534,11 +534,21 @@
     if (cfg.id === "confc") {
       actions.push("Konfigürasyon C (turboprop) " + ac.shortName + " (" + ac.speedText + ") zarfına yetişemez ve ön koridor (stand-in) EA geometrisini koruyamaz; ortak jet gövdeli Blok 1-B veya Blok 2-A'ya geçin.");
     } else if (envStatus !== "ok") {
+      if (fuelInfeasible) {
+        actions.push("KRİTİK (Yakıt): Kullanılabilir yakıt " + Math.round(availableFuelKg) + " kg (≤0) — MTOW değerini artırın (hedef ~" + convergedMtowKg + " kg) veya görev yükünü azaltın.");
+      } else if (bindingEnduranceMin < M_CFG.enduranceThresholdMin) {
+        actions.push("Refakat süresi " + bindingEnduranceMin + " dk (<" + M_CFG.enduranceThresholdMin + " dk eşiği): 60 dk refakat için MTOW değerini ~" + convergedMtowKg + " kg seviyesine çıkarın veya sürüklemeyi azaltın.");
+      }
+      if (thrustMarginRatio < M_CFG.tdThreshold) {
+        actions.push("İtki marjı T/D = " + fmt(thrustMarginRatio, 2) + " (<" + fmt(M_CFG.tdThreshold, 2) + " eşiği): Turbofan itkisini 11–12 kN bandına çıkarın veya dış pod sürüklemesini azaltın.");
+      }
       if (speedDiffKt < 0) {
-        actions.push("Seyir hızı gereksiniminin " + fmt(Math.abs(speedDiffKt), 1) + " kt altında: Turbofan itkisini artırın, dış pod sayısını azaltın veya dış podsuz Blok 2-A modüler buruna geçin.");
+        const spdMissPrefix = speedBoundPrefix === "< " ? "en az " : "";
+        actions.push("Seyir hızı gereksiniminin " + spdMissPrefix + fmt(Math.abs(speedDiffKt), 1) + " kt altında: Turbofan itkisini artırın, dış pod sayısını azaltın veya dış podsuz Blok 2-A modüler buruna geçin.");
       }
       if (altDiffFt < 0) {
-        actions.push("Tavan irtifası " + Math.abs(altDiffFt).toLocaleString("tr-TR") + " ft eksik: İtkiyi artırın, MTOW değerini düşürün veya Blok 2-A seçin.");
+        const altMissPrefix = ceilingBoundPrefix === "< " ? "en az " : "";
+        actions.push("Tavan irtifası " + altMissPrefix + Math.abs(altDiffFt).toLocaleString("tr-TR") + " ft eksik: İtkiyi artırın, MTOW değerini düşürün veya Blok 2-A seçin.");
       }
     }
 
@@ -975,6 +985,20 @@
     if (evalBase.swapc.status === "fail") {
       cEnv.status = "fail";
       cEnv.note += " [R04/R05 SWaP-C AŞIMI: Ağırlık/Güç/Soğutma marjı <%5 — görev yükü sürdürülemez!]";
+    }
+
+    // Yakıt ve refakat süresi (≤0 kg veya <45 dk) senaryoya yansır — yakıtsız/0 dk tasarım GEÇTİ alamaz
+    const scBindEnd = evalBase.envelope.lowAltEnduranceMin !== null
+      ? Math.min(evalBase.envelope.enduranceMin, evalBase.envelope.lowAltEnduranceMin)
+      : evalBase.envelope.enduranceMin;
+    if (evalBase.envelope.fuelInfeasible || (!evalBase.envelope.isEstimated && scBindEnd < M_CFG.enduranceFailMin)) {
+      cEnv.status = "fail";
+      cEnv.note += evalBase.envelope.fuelInfeasible
+        ? " [YAKIT YETERSİZ: Kullanılabilir yakıt ≤ 0 kg — platform uçuşa elverişsiz!]"
+        : " [REFAKAT SÜRESİ YETERSİZ: " + scBindEnd + " dk (<" + M_CFG.enduranceFailMin + " dk eşiği) — 60 dk görev için MTOW artırılmalı!]";
+    } else if (!evalBase.envelope.isEstimated && scBindEnd < M_CFG.enduranceThresholdMin && cEnv.status === "ok") {
+      cEnv.status = "warn";
+      cEnv.note += " [Refakat süresi " + scBindEnd + " dk (<" + M_CFG.enduranceThresholdMin + " dk eşiği) ile sınırda.]";
     }
 
     const criteria = [cEnv, cDet, cEw, cSur, cSaf];

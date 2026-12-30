@@ -295,7 +295,7 @@
       '  </g>',
       // Turbofan nozul
       '  <rect x="84" y="149" width="22" height="18" rx="3" fill="var(--text-secondary)"/>',
-      '  <text x="95" y="190" text-anchor="middle" fill="var(--text-muted)" font-size="9">11–12 kN Turbofan</text>',
+      '  <text x="95" y="190" text-anchor="middle" fill="var(--text-muted)" font-size="9">8–12 kN Turbofan</text>',
 
       // 1. ES Podu (Sol Kanat Pilonu — Üst)
       '  <g>',
@@ -1368,7 +1368,7 @@
       try {
         const parsed = JSON.parse(String(ev.target.result));
         const d = parsed && typeof parsed === "object" ? (parsed.design || parsed) : null;
-        if (!d || typeof d !== "object" || !d.payloads || typeof d.payloads !== "object") {
+        if (!d || typeof d !== "object" || Array.isArray(d) || !d.payloads || typeof d.payloads !== "object" || Array.isArray(d.payloads)) {
           throw new Error("Geçersiz tasarım dosyası biçimi.");
         }
 
