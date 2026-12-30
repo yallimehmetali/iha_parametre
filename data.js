@@ -185,7 +185,7 @@
         envelopeText: "Aynı ortak jet gövde · Dış podsuz tam 460 kt / 37.000 ft zarfı",
         payloadArch: "<30 dk saha değişimli hızlı sök-tak modüler burun (ES/IRST veya EA, blind-mate)",
         dragAndTurnaround: "Sıfır dış pod sürüklemesi · <30 dk saha görev dönüşümü",
-        rolePriority: "Ay 24–48 delta geliştirme (+12,0–19,0 M$) · Tam tanker zarfı"
+        rolePriority: "Ay 25–48 delta geliştirme (+12,5–20,0 M$) · Tam tanker zarfı"
       },
       confc: {
         id: "confc",
@@ -691,17 +691,19 @@
       totalMonths: 48,
       bars: [
         { id: "b1-req", track: "Blok 1", label: "Sistem Gereksinimleri & Tasarım (SRR → CDR)", start: 0, end: 18, color: "accent" },
-        { id: "b1-mfg", track: "Blok 1", label: "İmalat / P0 Yapısal / SIL-HIL Entegrasyon", start: 19, end: 25, color: "amber" },
-        { id: "b1-flt", track: "Blok 1", label: "Paralel Uçuş Testi [P1 20–25 + P2 15–20 + son 2–3 çapraz sorti]", start: 27, end: 33, color: "green" },
-        { id: "b1-qual", track: "Blok 1", label: "Denetim & Kalifikasyon (FCA → FQR)", start: 33, end: 36, color: "navy" },
-        { id: "b2-des", track: "Blok 2", label: "Blok 2 Modüler Burun (Delta-PDR & Delta-CDR)", start: 24, end: 33, color: "teal" },
+        { id: "b1-eng", track: "Blok 1", label: "Motor Tedariki (2 + 1 yedek · PDR Sipariş)", start: 13, end: 22, color: "amber" },
+        { id: "b1-pod", track: "Blok 1", label: "Pod ve Link 16 Tedariki (PDR Sipariş)", start: 13, end: 27, color: "amber" },
+        { id: "b1-mfg", track: "Blok 1", label: "İmalat / P0 Yapısal / SIL-HIL Entegrasyon", start: 17, end: 25, color: "amber" },
+        { id: "b1-flt", track: "Blok 1", label: "Paralel Uçuş Testi [P1 20–25 + P2 15–20 + son 2–3 çapraz sorti]", start: 27, end: 34, color: "green" },
+        { id: "b1-qual", track: "Blok 1", label: "Denetim & Kalifikasyon (FCA → FQR)", start: 35, end: 36, color: "navy" },
+        { id: "b2-des", track: "Blok 2", label: "Blok 2 Modüler Burun (Delta-PDR & Delta-CDR)", start: 25, end: 33, color: "teal" },
         { id: "b2-tst", track: "Blok 2", label: "Blok 2 Burun İmalat, Blind-Mate & Delta-FQR", start: 33, end: 48, color: "teal" }
       ],
       gates: [
         {
           id: "G01", code: "SRR", name: "Sistem Gereksinimleri Gözden Geçirmesi (SRR)", block: "Blok 1", month: 3, monthLabel: "Ay 3",
           criteria: [
-            "335–460 kt ve ≥30.000 ft (tercihen 37.000 ft) zarf gereksinimlerinin dondurulması",
+            "Blok 1 uçuş zarfının 335–420 kt / 9.000–37.000 ft ve KC-135R tanker ikmal penceresinin 398 kt TAS (275 KCAS / 25.000 ft) olarak dondurulması; Blok 2 460 kt hedefinin tanımlanması",
             "Sorti bazlı ~80–100 kg / 1,5–2,0 kW SWaP-C bütçesi, min. %15 ağırlık ve %20 güç-soğutma marjı onayı",
             "Silahsız sınır ve ana uçak öz koruma kırmızı çizgisinin sözleşmeye bağlanması"
           ],
@@ -710,8 +712,8 @@
         {
           id: "G02", code: "SDR", name: "Sistem Tasarım Gözden Geçirmesi (SDR)", block: "Blok 1", month: 6, monthLabel: "Ay 6",
           criteria: [
-            "Ortak refakatçi gövdesi (2,1–2,2 ton MTOW, 11–12 kN turbofan) ve Blok 1-B dış pilon mimarisinin seçimi",
-            "MOTS görev yükü arayüzlerinin (ES, EA, EO/IR, SAR/GMTI, Öz Koruma, Link 16) belirlenmesi",
+            "Ortak refakatçi gövdesi (~2,15 ton MTOW) ve 8–12 kN turbofan sınıfı seçimi: 398 kt TAS tanker ikmal penceresinde 10 kN sınır (T/D≈1,15), 11–12 kN rahat marj verir; kesin itki PDR CFD pod sürüklemesiyle kilitlenir",
+            "MOTS görev yükü arayüzlerinin (ES, EA, EO/IR, SAR/GMTI, Öz Koruma, Link 16) ve Blok 1-B dış pilon mimarisinin belirlenmesi",
             "P1 (ISR) ve P2 (EH) asimetrik görev yükü + balast stratejisinin onayı (K1)"
           ],
           standards: ["MIL-STD-1521B", "MIL-HDBK-1763", "STANAG 4586"]
@@ -729,8 +731,8 @@
           id: "G04", code: "PDR", name: "Ön Tasarım Gözden Geçirmesi (PDR)", block: "Blok 1", month: 12, monthLabel: "Ay 12",
           criteria: [
             "CFD aerodinamik/sürükleme analizi, dış pilon yükleri ve 30–37k ft termal düşüş (R05) doğrulaması",
-            "Ön EMC/EMI anten yerleşimi ve ana uçak dost ateşi (R06) önleme analizi",
-            "Soft tooling (min. 5 gövde — K2) ve SIL/HIL test düzeneği tasarım onayı"
+            "Uzun tedarikli erken siparişlerin bağlanması (3× motor, FCC/aviyonik, EA/ES podu ve Link 16 · 8,2–14,9 M$): motor hedef Ay 22 (en geç Ay 24), pod/Link 16 ≤ Ay 27 teslim şartı",
+            "Ön EMC/EMI anten yerleşimi, ana uçak dost ateşi (R06) önleme, Soft Tooling (K2) ve SIL/HIL tasarım onayı"
           ],
           standards: ["MIL-STD-1521B", "MIL-STD-461G", "MIL-STD-464D", "DO-254"]
         },
@@ -746,9 +748,9 @@
         {
           id: "G06", code: "TRR", name: "Test Hazırlık Gözden Geçirmesi (TRR)", block: "Blok 1", month: 25, monthLabel: "Ay 25",
           criteria: [
-            "Ay 19–25 döneminde tamamlanan imalat, P0 statik/GVT yapısal testi ve kablolu RF / EMC oda doğrulaması",
-            "SIL/HIL laboratuvarında (10,0–16,0 M$ kesintisiz bütçe) yazılım ve blanking senaryolarının geçilmesi",
-            "35–45 sortilik uçuş test kartlarının ve yer kontrol emniyet prosedürlerinin onayı (K4)"
+            "Ay 17–25 döneminde tamamlanan imalat, P0 statik/GVT yapısal testi ve kablolu RF / EMC oda doğrulaması",
+            "SIL/HIL laboratuvarında (10,0–16,0 M$ kesintisiz bütçe) yazılım, lost-link ve blanking senaryolarının %100 geçilmesi",
+            "8 ayda 35–45 sortilik uçuş test kartlarının ve yer kontrol emniyet prosedürlerinin onayı (K4)"
           ],
           standards: ["MIL-STD-1521B", "MIL-STD-461G", "MIL-STD-464D", "MIL-STD-810H"]
         },
@@ -756,15 +758,15 @@
           id: "G07", code: "FRR", name: "Uçuş Hazırlık Gözden Geçirmesi (FRR)", block: "Blok 1", month: 26, monthLabel: "Ay 26",
           criteria: [
             "P1 (ISR + balast) ve P2 (EH + balast) prototiplerinde motor çalıştırma, taksi ve RF bağışıklık testleri",
-            "Uçuş sonlandırma, saf INS/RTB yedekliliği ve iz türbülansı ofset limitlerinin sertifikasyonu",
-            "İlk uçuş ve paralel uçuş test kampanyası (Ay 27–33) uçuş izninin verilmesi"
+            "Uçuş sonlandırma, saf INS/RTB yedekliliği ve iz türbülansı ofset limitlerinin sertifikasyonu (Aşama 1 zarf Ay 26 / Aşama 2 EH en geç Ay 30)",
+            "İlk uçuş ve paralel uçuş test kampanyası (Ay 27–34) uçuş izninin verilmesi"
           ],
           standards: ["MIL-STD-1521B", "MIL-HDBK-516C", "MIL-STD-882E"]
         },
         {
-          id: "G08", code: "FCA", name: "İşlevsel Konfigürasyon Denetimi (FCA)", block: "Blok 1", month: 34, monthLabel: "Ay 34",
+          id: "G08", code: "FCA", name: "İşlevsel Konfigürasyon Denetimi (FCA)", block: "Blok 1", month: 35, monthLabel: "Ay 35",
           criteria: [
-            "Paralel uçuş testinin tamamlanması: P1 (20–25 sorti) + P2 (15–20 sorti) + son 2–3 çapraz sorti",
+            "Paralel uçuş testinin tamamlanması (Ay 27–34): P1 (20–25 sorti) + P2 (15–20 sorti) + son 2–3 çapraz sorti",
             "Canlı J/S burn-through daralması, blanking, nulling/notching ve Link 16 COP doğrulaması",
             "Tüm SRR gereksinimlerinin test raporlarıyla birebir doğrulanması"
           ],
@@ -780,7 +782,7 @@
           standards: ["MIL-STD-1521B", "MIL-HDBK-516C", "MIL-STD-810H", "MIL-STD-882E"]
         },
         {
-          id: "G10", code: "Δ-PDR/CDR", name: "Blok 2 Delta-PDR & Delta-CDR (Modüler Burun)", block: "Blok 2", month: 30, monthLabel: "Ay 27–33",
+          id: "G10", code: "Δ-PDR/CDR", name: "Blok 2 Delta-PDR & Delta-CDR (Modüler Burun)", block: "Blok 2", month: 30, monthLabel: "Ay 25–33",
           criteria: [
             "Aynı ortak gövdede dış podsuz <30 dk saha değişimli hızlı sök-tak burun mekanik/elektrik tasarımı",
             "Kör bağlantı (blind-mate) güç, RF, soğutma ve veri konnektörü kalifikasyon tasarımı",
@@ -801,13 +803,13 @@
     },
 
     // ------------------------------------------------------------------------
-    // 9. Bütçe & Tasarruf Kaldıraçları (M$ — Birebir Kilitli)
+    // 9. Bütçe & Tasarruf Kaldıraçları (M$ — Rev 4 Birebir Kilitli)
     // ------------------------------------------------------------------------
     budget: {
-      baseTotal: { hw: [22.2, 40.0], nre: [34.0, 54.0], total: [56.2, 94.0] },
-      optTotal: { hw: [17.7, 31.7], nre: [28.0, 43.5], total: [45.7, 75.2] },
+      baseTotal: { hw: [22.3, 40.0], nre: [36.0, 54.0], total: [58.3, 94.0] },
+      optTotal: { hw: [17.8, 31.7], nre: [30.0, 43.5], total: [47.8, 75.2] },
       savingsRange: [10.5, 18.8],
-      savingsPctRange: [18.7, 20.0],
+      savingsPctRange: [18.0, 20.0],
       levers: [
         {
           id: "k1",
@@ -831,23 +833,23 @@
           name: "CFD + SIL/HIL + Kablolu RF + 35–45 Sorti Optimizasyonu",
           saving: [4.0, 7.0],
           affects: "nre_eng_test",
-          detail: "SIL/HIL bütçesi (10,0–16,0 M$) KESİNTİSİZ korunarak; CFD, kablolu RF ve P1/P2 paralel 35–45 sorti ile gövde mühendisliği ve uçuş test maliyeti düşürülür."
+          detail: "SIL/HIL bütçesi (10,0–16,0 M$) KESİNTİSİZ korunarak; CFD, kablolu RF ve 8 ayda 35–45 hedefli sorti ile gövde mühendisliği ve uçuş test maliyeti düşürülür."
         }
       ],
       rejectedLevers: [
-        { code: "K3", name: "Sivil motor / ticari YKİ kullanımı", reason: "Elendi — ITAR/ihracat kısıtı ve askeri uçuşa elverişlilik kalifikasyon riski." },
+        { code: "K3", name: "Sivil motor / ticari YKİ kullanımı", reason: "Elendi — ITAR/ihracat kısıtı ve askeri uçuşa elverişlilik kalifikasyon riski (FJ44 yalnızca 8–12 kN itki sınıfı referansı olarak alınmıştır, sivil motor seçimi değildir)." },
         { code: "K5", name: "GFE / platform veya sensör kiralama", reason: "Elendi — Dış kurum takvim bağımlılığı 36 aylık kritik yolu kırar." },
         { code: "K6", name: "P0 yapısal/EMC yer test gövdesinin iptali", reason: "Elendi — Uçan P1/P2 prototiplerinde yapısal hasar ve yüksek program kayıp riski." }
       ],
       blok2Option: {
         id: "blok2",
-        name: "Opsiyonel Blok 2 — Modüler Burun & IRST (Ay 24–48)",
-        total: [12.0, 19.0],
-        breakdown: "Delta-NRE 8,0–12,0 M$ + 2× Modüler Burun & IRST 4,0–7,0 M$"
+        name: "Opsiyonel Blok 2 — Modüler Burun & IRST (Ay 25–48)",
+        total: [12.5, 20.0],
+        breakdown: "Delta-NRE 8,5–13,0 M$ (Blok 2 hazırlığı) + 2× Modüler Burun & IRST 4,0–7,0 M$"
       },
       hwItems: [
         { name: "Ortak Refakatçi Gövdesi", qty: "×2 (P1, P2)", opt: [4.0, 7.0], base: [4.0, 7.0] },
-        { name: "Turbofan İtki Sistemi (11–12 kN)", qty: "×2", opt: [2.4, 4.4], base: [2.4, 4.4] },
+        { name: "Turbofan İtki Sistemi (8–12 kN sınıfı · fiyat teklifle teyit edilecek)", qty: "×3 (2 + 1 yedek)", opt: [2.1, 3.9], base: [2.1, 3.9] },
         { name: "FCC / Temel Aviyonik Paketi", qty: "×2", opt: [1.2, 2.0], base: [1.2, 2.0] },
         { name: "Link 16 + LOS/BLOS Veri Bağı", qty: "×2", opt: [1.4, 2.6], base: [1.4, 2.6] },
         { name: "Harici Pasif ES/ELINT Podu", qty: "×2", opt: [2.0, 3.6], base: [2.0, 3.6] },
@@ -856,35 +858,37 @@
         { name: "Harici EA Karıştırma Podu (AESA)", qty: "×1 (Baz: ×2)", opt: [1.5, 2.8], base: [3.0, 5.6], k1Delta: [1.5, 2.8] },
         { name: "Öz Koruma Paketi (RWR+Yönetici+Dağıtıcı)", qty: "×1 (Baz: ×2)", opt: [0.8, 1.5], base: [1.6, 3.0], k1Delta: [0.8, 1.5] },
         { name: "P0 Yer / Yapısal / EMC Test Gövdesi", qty: "×1", opt: [1.2, 2.0], base: [1.2, 2.0] },
-        { name: "Yer Kontrol İstasyonu (YKİ · STANAG 4586)", qty: "×1", opt: [1.0, 1.8], base: [1.0, 1.8] }
+        { name: "Yer Kontrol İstasyonu (YKİ · STANAG 4586)", qty: "×1", opt: [1.0, 1.8], base: [1.0, 1.8] },
+        { name: "Yedek Parça & İlk Sarf Paketi", qty: "×1 (Ortak)", opt: [0.4, 0.5], base: [0.4, 0.5] }
       ],
       nreItems: [
-        { name: "Sistem Mühendisliği & Gövde Tasarımı", qty: "Blok 1 NRE", opt: [9.5, 14.5], base: [11.0, 17.0], lever: "k4" },
-        { name: "Yazılım & SIL/HIL Laboratuvarı (KESİNTİSİZ)", qty: "Blok 1 NRE", opt: [10.0, 16.0], base: [10.0, 16.0], lever: null },
+        { name: "Sistem Mühendisliği & Gövde Tasarımı", qty: "Blok 1 NRE", opt: [9.0, 11.5], base: [10.5, 14.0], lever: "k4" },
+        { name: "Program Yönetimi, Kalite & Uçuşa Elverişlilik", qty: "PMO · EVM · Sertifikasyon", opt: [1.5, 2.0], base: [1.5, 2.0], lever: null },
+        { name: "Yazılım, Aviyonik & SIL/HIL Laboratuvarı (KESİNTİSİZ)", qty: "Blok 1 NRE", opt: [10.0, 16.0], base: [10.0, 16.0], lever: null },
         { name: "Soft Tooling & İmalat Kalıpları", qty: "Min. 5 gövde", opt: [3.0, 4.5], base: [5.0, 8.0], lever: "k2" },
-        { name: "Yer, EMC & Uçuş Test Kampanyası (35–45 sorti)", qty: "P0 + P1 + P2", opt: [5.5, 8.5], base: [8.0, 13.0], lever: "k4" }
+        { name: "Yer, EMC/EMI & Uçuş Test Kampanyası (FTI dahil · 35–45 sorti)", qty: "P0 + P1 + P2", opt: [6.5, 9.5], base: [9.0, 14.0], lever: "k4" }
       ],
       benchmarks: [
         {
           name: "Optimize Blok 1 Programı (Tüm Geliştirme + 2 Uçan + P0 + YKİ)",
-          min: 45.7,
+          min: 47.8,
           max: 75.2,
           unit: "M$ (Program Toplamı)",
-          note: "NRE + 3 gövde + MOTS görev yükleri dahil komple 36 aylık program"
+          note: "Rev 4: NRE + 3 gövde + 2+1 motor + MOTS görev yükleri dahil komple 36 aylık program"
         },
         {
           name: "EA-18G Growler (İnsanlı EH Savaş Uçağı)",
           min: 67.0,
           max: 90.0,
           unit: "M$/uçak",
-          note: "Yalnızca tek bir insanlı uçak tedarik birim maliyeti"
+          note: "Yalnızca tek bir insanlı uçak tedarik birim maliyeti (ABD kaynaklı yaklaşık)"
         },
         {
           name: "AN/ALQ-249 NGJ-MB (Harici Yeni Nesil Karıştırma Pod Seti)",
           min: 45.4,
           max: 45.4,
           unit: "~45,4 M$/set",
-          note: "82 kW/pod RAT, ~544 kg/pod, 4 AESA/pod · 2 pod = 1 set (platform hariç)"
+          note: "2 pod = 1 set (platform hariç; lot ve teknik kaynak doğrulanmalı)"
         }
       ]
     },
@@ -894,7 +898,7 @@
     // ------------------------------------------------------------------------
     risks: [
       { id: "R01", title: "EA–ES Öz-Körleşme ve Gövde İçi EMC/EMI Girişimi", cat: "EH / EMC", initL: 4, initI: 5, initScore: 20, resL: 2, resI: 4, resScore: 8, mitigation: "EA–ES Blanking zaman/frekans paylaşımı, anten fiziksel ayrımı, P0 EMC oda ve kablolu RF doğrulaması (MIL-STD-461G/464D)." },
-      { id: "R02", title: "Dış Pod Sürükleme Cezası ile 460 kt Tanker Zarfı Kaybı", cat: "Performans", initL: 4, initI: 4, initScore: 16, resL: 2, resI: 3, resScore: 6, mitigation: "PDR öncesi kapsamlı CFD optimizasyonu, düşük sürüklemeli pilon tasarımı ve Blok 2 dış podsuz modüler burun yolu." },
+      { id: "R02", title: "Dış Pod Sürüklemesi, İtki Seçimi ve Pod/Link 16 Teslim Gecikmesi (Rev 4)", cat: "Performans / Takvim", initL: 4, initI: 4, initScore: 16, resL: 2, resI: 3, resScore: 6, mitigation: "Blok 1 tanker ikmal penceresi (398 kt TAS) için PDR CFD ile 8–12 kN kesin itki seçimi; pod/Link 16 Ay 27–30 gecikmesinde iki aşamalı FRR (Aşama 1 balastlı zarf Ay 26, Aşama 2 EH en geç Ay 30) ve Blok 2 dış podsuz modüler burun." },
       { id: "R03", title: "36 Aylık Program Takviminde MOTS Tedarik / Entegrasyon Gecikmesi", cat: "Takvim", initL: 3, initI: 5, initScore: 15, resL: 2, resI: 3, resScore: 6, mitigation: "K5 GFE bağımlılığının elenmesi, erken ICD dondurma (SDR/SSR) ve P1/P2 paralel uçuş test stratejisi." },
       { id: "R04", title: "Görev Yükü Ağırlık Artışı ve SRR %15 Marjının Aşılması", cat: "SWaP-C", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "SRR'de %15 ağırlık marjı kilidi, sorti bazlı ~80–100 kg bütçe kontrolü ve P1/P2 asimetrik balast yönetimi." },
       { id: "R05", title: "30–37.000 ft İrtifada Jeneratör Güç & Termal Soğutma Düşüşü", cat: "SWaP-C", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "%15–%35 irtifa düşüşü varsayımıyla ≥%20 net güç/soğutma marjı tasarımı ve yüksek irtifa çevre testi (MIL-STD-810H)." },
@@ -909,8 +913,8 @@
       { id: "R14", title: "Yazılım/Otonomi Sertifikasyon Yükü (DO-178C / DO-254)", cat: "Yazılım", initL: 3, initI: 3, initScore: 9, resL: 2, resI: 2, resScore: 4, mitigation: "Uçuş kritik çekirdek ile görev yazılımının donanımsal ayrımı ve kesintisiz SIL/HIL doğrulama bütçesi." },
       { id: "R15", title: "P1 / P2 Asimetrik Yükte Ağırlık Merkezi (CG) ve Çapraz Entegrasyon", cat: "Test", initL: 3, initI: 3, initScore: 9, resL: 2, resI: 2, resScore: 4, mitigation: "Kütlesel eşdeğer balast blokları, ortak kablaj demeti ve uçuş testinin sonunda 2–3 çapraz konfigürasyon sortisi." },
       { id: "R16", title: "Soft Tooling (K2) Üretim Toleransı ve Yüzey Kalitesi Sapması", cat: "Üretim", initL: 2, initI: 4, initScore: 8, resL: 1, resI: 3, resScore: 3, mitigation: "Lazer taramalı kalıp kontrolü, min. 5 gövdelik doğrulanmış kompozit kürleme prosedürü." },
-      { id: "R17", title: "Blok 2 Blind-Mate Modüler Burun Konnektör Güvenilirliği (<30 dk)", cat: "Blok 2", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "Blok 2'nin Ay 24–48 delta programına ayrılması, tekrarlı sök-tak ve çevresel sızdırmazlık testleri." },
-      { id: "R18", title: "Program Bütçesi Aşımı ve İhracat/Tedarik Maliyet Dalgalanması", cat: "Maliyet", initL: 3, initI: 3, initScore: 9, resL: 1, resI: 3, resScore: 3, mitigation: "K1, K2 ve K4 kaldıraçlarıyla 10,5–18,8 M$ (%18,7–%20,0) tasarruf ve K3 ITAR riskinin erken elenmesi." }
+      { id: "R17", title: "Blok 2 Blind-Mate Modüler Burun Konnektör Güvenilirliği (<30 dk)", cat: "Blok 2", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "Blok 2'nin Ay 25–48 delta programına ayrılması, tekrarlı sök-tak ve çevresel sızdırmazlık testleri." },
+      { id: "R18", title: "Program Bütçesi Aşımı ve İhracat/Tedarik Maliyet Dalgalanması (Rev 4)", cat: "Maliyet", initL: 3, initI: 3, initScore: 9, resL: 1, resI: 3, resScore: 3, mitigation: "K1, K2 ve K4 kaldıraçlarıyla 10,5–18,8 M$ (%18,0–%20,0) tasarruf, %10 yönetim rezervi (4,8–7,5 M$), %5 EVM erken uyarı tetikleyicisi ve K3 ITAR riskinin elenmesi." }
     ]
   };
 

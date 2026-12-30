@@ -839,7 +839,11 @@
   function renderGantt() {
     const g = DATA.gantt;
     const W = 980;
-    const H = 334;
+    const rowH = 34;
+    const barsBottom = 40 + g.bars.length * rowH;
+    const b1GateY = barsBottom + 22;
+    const b2GateY = b1GateY + 42;
+    const H = b2GateY + 32;
     const leftPad = 215;
     const rightPad = 24;
     const plotW = W - leftPad - rightPad;
@@ -869,7 +873,7 @@
 
     // İş paketleri
     g.bars.forEach(function (bar, idx) {
-      const y = 40 + idx * 34;
+      const y = 40 + idx * rowH;
       const x1 = mToX(bar.start);
       const w = Math.max(12, mToX(bar.end) - x1);
       const leftLabel = bar.track + " · " + bar.label;
@@ -884,20 +888,21 @@
       }
     });
 
-    // 11 Kapı Elmasları (Blok 1 üst hat y=266, Blok 2 alt hat y=308)
-    svg += '<line x1="' + leftPad + '" y1="266" x2="' + mToX(36) + '" y2="266" stroke="var(--accent)" stroke-width="2"/>';
-    svg += '<text x="8" y="270" fill="var(--accent)" font-size="10.2" font-weight="700" font-family="var(--font-mono)">BLOK 1 KAPILARI (9)</text>';
+    // 11 Kapı Elmasları (satır sayısına göre dinamik konumlanır)
+    svg += '<line x1="' + leftPad + '" y1="' + b1GateY + '" x2="' + mToX(36) + '" y2="' + b1GateY + '" stroke="var(--accent)" stroke-width="2"/>';
+    svg += '<text x="8" y="' + (b1GateY + 4) + '" fill="var(--accent)" font-size="10.2" font-weight="700" font-family="var(--font-mono)">BLOK 1 KAPILARI (9)</text>';
 
-    svg += '<line x1="' + mToX(24) + '" y1="308" x2="' + mToX(48) + '" y2="308" stroke="#0d7477" stroke-width="2"/>';
-    svg += '<text x="8" y="312" fill="#0d7477" font-size="10.2" font-weight="700" font-family="var(--font-mono)">BLOK 2 DELTA (2 GRUP)</text>';
+    svg += '<line x1="' + mToX(25) + '" y1="' + b2GateY + '" x2="' + mToX(48) + '" y2="' + b2GateY + '" stroke="#0d7477" stroke-width="2"/>';
+    svg += '<text x="8" y="' + (b2GateY + 4) + '" fill="#0d7477" font-size="10.2" font-weight="700" font-family="var(--font-mono)">BLOK 2 DELTA (2 GRUP)</text>';
 
     g.gates.forEach(function (gate) {
       const cx = mToX(gate.month);
-      const cy = gate.block === "Blok 1" ? 266 : 308;
+      const cy = gate.block === "Blok 1" ? b1GateY : b2GateY;
       const sel = gate.id === uiState.selectedGateId;
-      // Bitişik TRR (Ay 25) ve FRR (Ay 26) etiketleri çakışmasın diye FRR alta alınır
-      const labelY = gate.code === "FRR" ? (cy + 20) : (cy - 12);
-      const labelX = gate.code === "TRR" ? (cx - 4) : (gate.code === "FRR" ? (cx + 4) : cx);
+      // Bitişik TRR/FRR (Ay 25-26) ve FCA/FQR (Ay 35-36) etiketleri çakışmasın diye FRR ve FQR alta alınır
+      const below = gate.code === "FRR" || gate.code === "FQR";
+      const labelY = below ? (cy + 20) : (cy - 12);
+      const labelX = (gate.code === "TRR" || gate.code === "FCA") ? (cx - 5) : (below ? (cx + 5) : cx);
       svg += '<g class="gantt-gate-hit" data-gate="' + gate.id + '" style="cursor:pointer">';
       svg += '<polygon points="' + cx + ',' + (cy - 8.5) + ' ' + (cx + 8.5) + ',' + cy + ' ' + cx + ',' + (cy + 8.5) + ' ' + (cx - 8.5) + ',' + cy + '" fill="' + (sel ? "var(--fail)" : (gate.block === "Blok 1" ? "var(--accent)" : "#0d7477")) + '" stroke="var(--bg-surface)" stroke-width="1.6"/>';
       svg += '<text x="' + labelX + '" y="' + labelY + '" text-anchor="middle" fill="' + (sel ? "var(--fail)" : "var(--text-primary)") + '" font-size="9.2" font-weight="700" font-family="var(--font-mono)">' + escHtml(gate.code) + '</text>';
@@ -940,26 +945,41 @@
     const b = DATA.budget;
     const lv = uiState.budgetLevers;
 
-    let hwMin = b.baseTotal.hw[0];
-    let hwMax = b.baseTotal.hw[1];
-    let nreMin = b.baseTotal.nre[0];
-    let nreMax = b.baseTotal.nre[1];
+    let baseHwMin = 0, baseHwMax = 0, hwMin = 0, hwMax = 0;
+    b.hwItems.forEach(function (it) {
+      baseHwMin += it.base[0];
+      baseHwMax += it.base[1];
+      const act = (it.k1Delta && !lv.k1) ? it.base : it.opt;
+      hwMin += act[0];
+      hwMax += act[1];
+    });
 
-    if (lv.k1) { hwMin -= 4.5; hwMax -= 8.3; }
-    if (lv.k2) { nreMin -= 2.0; nreMax -= 3.5; }
-    if (lv.k4) { nreMin -= 4.0; nreMax -= 7.0; }
+    let baseNreMin = 0, baseNreMax = 0, nreMin = 0, nreMax = 0;
+    b.nreItems.forEach(function (it) {
+      baseNreMin += it.base[0];
+      baseNreMax += it.base[1];
+      const useOpt = !it.lever || lv[it.lever];
+      const act = useOpt ? it.opt : it.base;
+      nreMin += act[0];
+      nreMax += act[1];
+    });
 
+    const baseTotMin = baseHwMin + baseNreMin;
+    const baseTotMax = baseHwMax + baseNreMax;
     const b1Min = hwMin + nreMin;
     const b1Max = hwMax + nreMax;
-    const saveMin = b.baseTotal.total[0] - b1Min;
-    const saveMax = b.baseTotal.total[1] - b1Max;
-    const savePctMin = (saveMin / b.baseTotal.total[0]) * 100;
-    const savePctMax = (saveMax / b.baseTotal.total[1]) * 100;
+    const saveMin = baseTotMin - b1Min;
+    const saveMax = baseTotMax - b1Max;
+    const savePctMin = baseTotMin > 0 ? (saveMin / baseTotMin) * 100 : 0;
+    const savePctMax = baseTotMax > 0 ? (saveMax / baseTotMax) * 100 : 0;
 
     const addMin = lv.blok2 ? b.blok2Option.total[0] : 0;
     const addMax = lv.blok2 ? b.blok2Option.total[1] : 0;
 
     return {
+      baseHw: [baseHwMin, baseHwMax],
+      baseNre: [baseNreMin, baseNreMax],
+      baseTotal: [baseTotMin, baseTotMax],
       hw: [hwMin, hwMax],
       nre: [nreMin, nreMax],
       b1Total: [b1Min, b1Max],
@@ -975,10 +995,10 @@
     const calc = computeActiveBudget();
 
     $("budget-kpis").innerHTML =
-      '<div class="kpi-card"><span>Baz Plan (Blok 1)</span><strong>56,2–94,0 M$</strong><small>Donanım 22,2–40,0 + NRE 34,0–54,0 M$</small></div>' +
+      '<div class="kpi-card"><span>Baz Plan (Blok 1)</span><strong>' + fmtM(calc.baseTotal[0]) + '–' + fmtM(calc.baseTotal[1]) + ' M$</strong><small>Donanım ' + fmtM(calc.baseHw[0]) + '–' + fmtM(calc.baseHw[1]) + ' + NRE ' + fmtM(calc.baseNre[0]) + '–' + fmtM(calc.baseNre[1]) + ' M$</small></div>' +
       '<div class="kpi-card"><span>Aktif Blok 1 Planı</span><strong class="text-ok">' + fmtM(calc.b1Total[0]) + '–' + fmtM(calc.b1Total[1]) + ' M$</strong><small>Donanım ' + fmtM(calc.hw[0]) + '–' + fmtM(calc.hw[1]) + ' + NRE ' + fmtM(calc.nre[0]) + '–' + fmtM(calc.nre[1]) + ' M$</small></div>' +
       '<div class="kpi-card"><span>Blok 1 Tasarrufu</span><strong>' + fmtM(calc.save[0]) + '–' + fmtM(calc.save[1]) + ' M$</strong><small>%' + fmtM(calc.savePct[0]) + '–%' + fmtM(calc.savePct[1]) + ' maliyet azaltımı</small></div>' +
-      '<div class="kpi-card"><span>Genel Toplam ' + (lv.blok2 ? "(Blok 1+2)" : "(Yalnız Blok 1)") + '</span><strong>' + fmtM(calc.grandTotal[0]) + '–' + fmtM(calc.grandTotal[1]) + ' M$</strong><small>' + (lv.blok2 ? "Blok 2 (+12,0–19,0 M$) dahil" : "Opsiyonel Blok 2 kapalı") + '</small></div>';
+      '<div class="kpi-card"><span>Genel Toplam ' + (lv.blok2 ? "(Blok 1+2)" : "(Yalnız Blok 1)") + '</span><strong>' + fmtM(calc.grandTotal[0]) + '–' + fmtM(calc.grandTotal[1]) + ' M$</strong><small>' + (lv.blok2 ? "Blok 2 (+" + fmtM(b.blok2Option.total[0]) + "–" + fmtM(b.blok2Option.total[1]) + " M$) dahil" : "Opsiyonel Blok 2 kapalı") + '</small></div>';
 
     // Kaldıraç anahtarları
     let leversHtml = b.levers.map(function (l) {
@@ -1029,7 +1049,7 @@
           '<td class="num-col">' + fmtM(it.base[0]) + '–' + fmtM(it.base[1]) + '</td>' +
         '</tr>';
     });
-    rows += '<tr class="row-total"><td colspan="2">Donanım Ara Toplam</td><td class="num-col">' + fmtM(calc.hw[0]) + '–' + fmtM(calc.hw[1]) + '</td><td class="num-col">22,2–40,0</td></tr>';
+    rows += '<tr class="row-total"><td colspan="2">Donanım Ara Toplam</td><td class="num-col">' + fmtM(calc.hw[0]) + '–' + fmtM(calc.hw[1]) + '</td><td class="num-col">' + fmtM(calc.baseHw[0]) + '–' + fmtM(calc.baseHw[1]) + '</td></tr>';
 
     rows += '<tr class="row-section"><td colspan="4">NRE (GELİŞTİRME, YAZILIM &amp; TEST) KALEMLERİ</td></tr>';
     b.nreItems.forEach(function (it) {
@@ -1043,11 +1063,11 @@
           '<td class="num-col">' + fmtM(it.base[0]) + '–' + fmtM(it.base[1]) + '</td>' +
         '</tr>';
     });
-    rows += '<tr class="row-total"><td colspan="2">NRE Ara Toplam</td><td class="num-col">' + fmtM(calc.nre[0]) + '–' + fmtM(calc.nre[1]) + '</td><td class="num-col">34,0–54,0</td></tr>';
-    rows += '<tr class="row-total"><td colspan="2">BLOK 1 TOPLAM PROGRAM</td><td class="num-col">' + fmtM(calc.b1Total[0]) + '–' + fmtM(calc.b1Total[1]) + ' M$</td><td class="num-col">56,2–94,0 M$</td></tr>';
+    rows += '<tr class="row-total"><td colspan="2">NRE Ara Toplam</td><td class="num-col">' + fmtM(calc.nre[0]) + '–' + fmtM(calc.nre[1]) + '</td><td class="num-col">' + fmtM(calc.baseNre[0]) + '–' + fmtM(calc.baseNre[1]) + '</td></tr>';
+    rows += '<tr class="row-total"><td colspan="2">BLOK 1 TOPLAM PROGRAM</td><td class="num-col">' + fmtM(calc.b1Total[0]) + '–' + fmtM(calc.b1Total[1]) + ' M$</td><td class="num-col">' + fmtM(calc.baseTotal[0]) + '–' + fmtM(calc.baseTotal[1]) + ' M$</td></tr>';
 
     if (lv.blok2) {
-      rows += '<tr><td>Opsiyonel Blok 2 (Delta-NRE + 2× Burun &amp; IRST)</td><td>Ay 24–48</td><td class="num-col">+12,0–19,0</td><td class="num-col">—</td></tr>';
+      rows += '<tr><td>Opsiyonel Blok 2 (Delta-NRE + 2× Burun &amp; IRST)</td><td>Ay 25–48</td><td class="num-col">+' + fmtM(b.blok2Option.total[0]) + '–' + fmtM(b.blok2Option.total[1]) + '</td><td class="num-col">—</td></tr>';
       rows += '<tr class="row-total"><td colspan="2">BLOK 1 + BLOK 2 GENEL TOPLAM</td><td class="num-col">' + fmtM(calc.grandTotal[0]) + '–' + fmtM(calc.grandTotal[1]) + ' M$</td><td class="num-col">—</td></tr>';
     }
     $("budget-items-tbody").innerHTML = rows;
@@ -1299,8 +1319,8 @@
       '<article class="panel">' +
         '<h3>4. MIL-STD-1521B Program Takvimi, Bütçe &amp; Risk Özeti</h3>' +
         '<div class="budget-top-kpis mt-12">' +
-          '<div class="kpi-card"><span>Blok 1 Takvimi</span><strong>36 Ay · 9 Kapı</strong><small>SRR (Ay 3) → FQR (Ay 36) + Blok 2 Ay 24–48</small></div>' +
-          '<div class="kpi-card"><span>Aktif Program Bütçesi</span><strong>' + fmtM(budgetCalc.grandTotal[0]) + '–' + fmtM(budgetCalc.grandTotal[1]) + ' M$</strong><small>Optimize Blok 1: 45,7–75,2 M$ (Baz: 56,2–94,0 M$)</small></div>' +
+          '<div class="kpi-card"><span>Blok 1 Takvimi</span><strong>36 Ay · 9 Kapı</strong><small>SRR (Ay 3) → FQR (Ay 36) + Blok 2 Ay 25–48</small></div>' +
+          '<div class="kpi-card"><span>Aktif Program Bütçesi</span><strong>' + fmtM(budgetCalc.grandTotal[0]) + '–' + fmtM(budgetCalc.grandTotal[1]) + ' M$</strong><small>Optimize Blok 1: ' + fmtM(DATA.budget.optTotal.total[0]) + '–' + fmtM(DATA.budget.optTotal.total[1]) + ' M$ (Baz: ' + fmtM(budgetCalc.baseTotal[0]) + '–' + fmtM(budgetCalc.baseTotal[1]) + ' M$)</small></div>' +
           '<div class="kpi-card"><span>Risk Azaltımı (R01–R18)</span><strong>11,7 → 4,9</strong><small>%58,3 azaltım · Artık: 0 Kritik, 0 Yüksek</small></div>' +
           '<div class="kpi-card"><span>Piyasa Kıyas Ölçeği</span><strong>%35–%50 Daha Düşük</strong><small>EA-18G: 67–90 M$/uçak · NGJ-MB: ~45,4 M$/set</small></div>' +
         '</div>' +
