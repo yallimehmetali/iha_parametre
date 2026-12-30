@@ -1126,6 +1126,147 @@
     });
     benchSvg += '</svg>';
     $("svg-benchmark-wrap").innerHTML = benchSvg;
+
+    renderSeriUretim();
+  }
+
+  function renderSeriUretim() {
+    const su = DATA.seriUretim;
+    if (!su || !$("seri-uretim-kpis")) return;
+
+    function fmtSeri(v) {
+      const rounded2 = Math.round(v * 100) / 100;
+      const isTwoDec = Math.abs((rounded2 * 10) - Math.round(rounded2 * 10)) > 1e-6;
+      return Engine.fmt(rounded2, isTwoDec ? 2 : 1);
+    }
+
+    function veriTuruBadges(rawText) {
+      const lower = String(rawText || "").toLowerCase();
+      const labels = [];
+      if (lower.indexOf("sözleşme") !== -1) labels.push("Sözleşme");
+      if (lower.indexOf("bütçe") !== -1 || lower.indexOf("fms") !== -1) labels.push("Bütçe tahmini");
+      if (lower.indexOf("piyasa") !== -1) labels.push("Piyasa");
+      if (lower.indexOf("şirket") !== -1) labels.push("Şirket beyanı");
+      if (labels.length === 0) labels.push(rawText);
+      return '<div class="seri-badges" title="' + escHtml(rawText) + '">' +
+        labels.map(function (lb) { return '<span class="tag-chip">' + escHtml(lb) + '</span>'; }).join("") +
+        '</div>';
+    }
+
+    // Tüm hesaplar kalemlerden ve destekOrani'ndan dinamik üretilir
+    let flyMin = 0, flyMax = 0, flyMid = 0;
+    let platMin = 0, platMax = 0, platMid = 0;
+    su.kalemler.forEach(function (k, idx) {
+      flyMin += k.min;
+      flyMax += k.max;
+      flyMid += k.merkez;
+      if (idx < 4) {
+        platMin += k.min;
+        platMax += k.max;
+        platMid += k.merkez;
+      }
+    });
+
+    const supRatioMid = (su.destekOrani.min + su.destekOrani.max) / 2;
+    const supMin = flyMin * su.destekOrani.min;
+    const supMax = flyMax * su.destekOrani.max;
+    const supMid = flyMid * supRatioMid;
+
+    const totMin = flyMin + supMin;
+    const totMax = flyMax + supMax;
+    const totMid = flyMid + supMid;
+
+    const fleetFlyMin = flyMin * su.adet;
+    const fleetFlyMax = flyMax * su.adet;
+    const fleetTotMin = totMin * su.adet;
+    const fleetTotMax = totMax * su.adet;
+
+    // Varsayımlar
+    $("seri-uretim-assumptions").innerHTML =
+      '<ul>' +
+        su.varsayimlar.map(function (v) { return '<li>' + escHtml(v) + '</li>'; }).join("") +
+      '</ul>';
+
+    // Üst 3 KPI kartı
+    $("seri-uretim-kpis").innerHTML =
+      '<div class="kpi-card"><span>Flyaway / uçak</span><strong>' + Engine.fmt(flyMin, 1) + '–' + Engine.fmt(flyMax, 1) + ' M$</strong><small>Merkez: ' + Engine.fmt(flyMid, 1) + ' M$ · Yalnız platform: ' + Engine.fmt(platMin, 1) + '–' + Engine.fmt(platMax, 1) + ' M$ (merkez ' + Engine.fmt(platMid, 1) + ')</small></div>' +
+      '<div class="kpi-card"><span>Destek dahil / uçak</span><strong class="text-ok">' + Engine.fmt(totMin, 1) + '–' + Engine.fmt(totMax, 1) + ' M$</strong><small>Merkez: ' + Engine.fmt(totMid, 1) + ' M$ · Yedek/destek %' + Math.round(su.destekOrani.min * 100) + '–' + Math.round(su.destekOrani.max * 100) + '</small></div>' +
+      '<div class="kpi-card"><span>' + su.adet + ' adet filo</span><strong>' + Math.round(fleetTotMin) + '–' + Math.round(fleetTotMax) + ' M$</strong><small>Destek dahil · Yalnız flyaway: ' + Math.round(fleetFlyMin) + '–' + Math.round(fleetFlyMax) + ' M$</small></div>';
+
+    // Kalem tablosu
+    let rows = su.kalemler.map(function (k) {
+      const linkHtml = k.kaynakUrl
+        ? ' <a class="seri-link" href="' + escHtml(k.kaynakUrl) + '" target="_blank" rel="noopener noreferrer">Kaynak ↗</a>'
+        : '';
+      return (
+        '<tr>' +
+          '<td>' + escHtml(k.ad) + '</td>' +
+          '<td class="num-col">' + fmtSeri(k.min) + '</td>' +
+          '<td class="num-col">' + fmtSeri(k.max) + '</td>' +
+          '<td class="num-col">' + fmtSeri(k.merkez) + '</td>' +
+          '<td>' + escHtml(k.dayanak) + linkHtml + '</td>' +
+          '<td>' + veriTuruBadges(k.veriTuru) + '</td>' +
+        '</tr>'
+      );
+    }).join("");
+
+    const supLinkHtml = su.destekOrani.url
+      ? ' <a class="seri-link" href="' + escHtml(su.destekOrani.url) + '" target="_blank" rel="noopener noreferrer">Kaynak ↗</a>'
+      : '';
+    rows +=
+      '<tr class="row-total">' +
+        '<td>Flyaway toplamı (1 uçak)</td>' +
+        '<td class="num-col">' + Engine.fmt(flyMin, 1) + '</td>' +
+        '<td class="num-col">' + Engine.fmt(flyMax, 1) + '</td>' +
+        '<td class="num-col">' + Engine.fmt(flyMid, 1) + '</td>' +
+        '<td>Yalnız platform (1–4): ' + Engine.fmt(platMin, 1) + '–' + Engine.fmt(platMax, 1) + ' M$ (merkez ' + Engine.fmt(platMid, 1) + ' M$) · ' + su.adet + ' adet: ' + Math.round(fleetFlyMin) + '–' + Math.round(fleetFlyMax) + ' M$</td>' +
+        '<td><div class="seri-badges"><span class="tag-chip">Toplam</span></div></td>' +
+      '</tr>' +
+      '<tr>' +
+        '<td>Yedek ve destek (%' + Math.round(su.destekOrani.min * 100) + '–' + Math.round(su.destekOrani.max * 100) + ')</td>' +
+        '<td class="num-col">' + Engine.fmt(supMin, 1) + '</td>' +
+        '<td class="num-col">' + Engine.fmt(supMax, 1) + '</td>' +
+        '<td class="num-col">' + Engine.fmt(supMid, 1) + '</td>' +
+        '<td>' + escHtml(su.destekOrani.kaynak) + supLinkHtml + '</td>' +
+        '<td><div class="seri-badges"><span class="tag-chip">Bütçe tahmini</span></div></td>' +
+      '</tr>' +
+      '<tr class="row-total">' +
+        '<td><strong>Flyaway + destek (1 uçak)</strong></td>' +
+        '<td class="num-col"><strong>' + Engine.fmt(totMin, 1) + '</strong></td>' +
+        '<td class="num-col"><strong>' + Engine.fmt(totMax, 1) + '</strong></td>' +
+        '<td class="num-col"><strong>' + Engine.fmt(totMid, 1) + '</strong></td>' +
+        '<td><strong>' + su.adet + ' adet filo toplamı: ' + Math.round(fleetTotMin) + '–' + Math.round(fleetTotMax) + ' M$</strong></td>' +
+        '<td><div class="seri-badges"><span class="tag-chip">Toplam</span></div></td>' +
+      '</tr>';
+    $("seri-uretim-tbody").innerHTML = rows;
+
+    // Kıyas tablosu
+    $("seri-uretim-kiyas-tbody").innerHTML = su.kiyas.map(function (item) {
+      let costTxt = item.maliyetMetin || "";
+      let rowCls = "";
+      if (item.hesapTuru === "platform") {
+        costTxt = Engine.fmt(platMin, 1) + "–" + Engine.fmt(platMax, 1) + " M$ (merkez " + Engine.fmt(platMid, 1) + ")";
+        rowCls = ' class="row-total"';
+      } else if (item.hesapTuru === "flyaway") {
+        costTxt = Engine.fmt(flyMin, 1) + "–" + Engine.fmt(flyMax, 1) + " M$ (merkez " + Engine.fmt(flyMid, 1) + ")";
+        rowCls = ' class="row-total"';
+      }
+      const kLink = item.kaynakUrl
+        ? ' <a class="seri-link" href="' + escHtml(item.kaynakUrl) + '" target="_blank" rel="noopener noreferrer">Kaynak ↗</a>'
+        : '';
+      return (
+        '<tr' + rowCls + '>' +
+          '<td>' + escHtml(item.ad) + '</td>' +
+          '<td class="num-col">' + escHtml(costTxt) + '</td>' +
+          '<td><span class="tag-chip">' + escHtml(item.veriTuru) + '</span>' + kLink + '</td>' +
+        '</tr>'
+      );
+    }).join("");
+
+    // Zayıf noktalar notu
+    $("seri-uretim-weaknesses").innerHTML =
+      '<h3>Zayıf noktalar</h3>' +
+      '<div class="rejected-item">' + escHtml(su.zayifNoktalar) + '</div>';
   }
 
   function riskBand(score) {

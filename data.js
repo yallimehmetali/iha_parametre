@@ -915,7 +915,99 @@
       { id: "R16", title: "Soft Tooling (K2) Üretim Toleransı ve Yüzey Kalitesi Sapması", cat: "Üretim", initL: 2, initI: 4, initScore: 8, resL: 1, resI: 3, resScore: 3, mitigation: "Lazer taramalı kalıp kontrolü, min. 5 gövdelik doğrulanmış kompozit kürleme prosedürü." },
       { id: "R17", title: "Blok 2 Blind-Mate Modüler Burun Konnektör Güvenilirliği (<30 dk)", cat: "Blok 2", initL: 3, initI: 4, initScore: 12, resL: 2, resI: 3, resScore: 6, mitigation: "Blok 2'nin Ay 25–48 delta programına ayrılması, tekrarlı sök-tak ve çevresel sızdırmazlık testleri." },
       { id: "R18", title: "Program Bütçesi Aşımı ve İhracat/Tedarik Maliyet Dalgalanması (Rev 5)", cat: "Maliyet", initL: 3, initI: 3, initScore: 9, resL: 1, resI: 3, resScore: 3, mitigation: "K1, K2 ve K4 kaldıraçlarıyla 10,2–18,8 M$ (%15,5–%16,7) tasarruf, 75 M$ hedef / 93,8 M$ risk üst sınırı, %10 yönetim rezervi (5,6–9,4 M$), %5 EVM erken uyarı tetikleyicisi ve K3 ITAR riskinin elenmesi." }
-    ]
+    ],
+
+    // ------------------------------------------------------------------------
+    // 11. Seri Üretim Birim Maliyeti (24 Adet — Tek Lot, 2026 M$)
+    // ------------------------------------------------------------------------
+    seriUretim: {
+      adet: 24,
+      varsayimlar: [
+        "24 platform, tek lot · Tam EH refakat kiti (gövde, motor, FCC/aviyonik, veri bağı, ES podu, EA podu, öz koruma; EO/IR ve SAR yok).",
+        "Kapsam: flyaway + ilk yedek parça ve destek. NRE, YKİ ve üretim hazırlığı dahil değil.",
+        "Tüm tutarlar 2026 milyon dolar (M$), enflasyon BLS CPI-U (Kasım 2026 = 336,04)."
+      ],
+      kalemler: [
+        {
+          ad: "Gövde (yapı, alt sistemler, son montaj)",
+          min: 2.5,
+          max: 6.0,
+          merkez: 4.0,
+          dayanak: "Alt sınır BQM-167A lot fiyatı (~1,4 M$), üst sınır DAPCA IV, Valkyrie 6–8 M$ çapraz kontrol",
+          veriTuru: "Sözleşme + parametrik + şirket beyanı",
+          kaynakUrl: "https://ir.kratosdefense.com/node/30076/pdf"
+        },
+        {
+          ad: "Turbofan motor (FJ44 sınıfı, 1 adet)",
+          min: 1.0,
+          max: 1.6,
+          merkez: 1.3,
+          dayanak: "FJ44 çift motor değişim paketleri 1,47–2,185 M$ → motor başına 1,2–1,75 M$",
+          veriTuru: "Piyasa fiyatı",
+          kaynakUrl: "https://www.ainonline.com/aviation-news/business-aviation/2006-11-13/williams-powered-citation-conversion-gets-stc"
+        },
+        {
+          ad: "FCC, INS/GPS, temel aviyonik",
+          min: 0.3,
+          max: 0.6,
+          merkez: 0.45,
+          dayanak: "Askeri görev bilgisayarı 0,33 M$ (2025), EGI ~0,13 M$ (2007)",
+          veriTuru: "Sözleşme",
+          kaynakUrl: "https://www.defense.gov/News/Contracts/Contract/Article/4176180"
+        },
+        {
+          ad: "Veri bağı (Link 16 + LOS, ops. BLOS)",
+          min: 0.7,
+          max: 1.6,
+          merkez: 1.15,
+          dayanak: "MIDS JTRS 0,24–0,36 M$; LOS ~0,47, BLOS ~0,8 M$",
+          veriTuru: "FMS tavanı + bütçe tahmini",
+          kaynakUrl: "https://www.govinfo.gov/content/pkg/CREC-2024-09-25/html/CREC-2024-09-25-pt1-PgS6418.htm"
+        },
+        {
+          ad: "Pasif ES podu",
+          min: 1.3,
+          max: 2.0,
+          merkez: 1.65,
+          dayanak: "ANG 2024: ELINT yükü 0,7 + pod 0,9 M$",
+          veriTuru: "Bütçe ihtiyacı",
+          kaynakUrl: "https://www.ang.af.mil/Portals/77/ANG%20Priorities/2024%20Mod%20Book.pdf"
+        },
+        {
+          ad: "EA podu",
+          min: 1.3,
+          max: 2.6,
+          merkez: 2.3,
+          dayanak: "ANG 2024 MQ-9 EH podu 2,1 M$ (2026 ≈ 2,3)",
+          veriTuru: "Bütçe ihtiyacı",
+          kaynakUrl: "https://www.ang.af.mil/Portals/77/ANG%20Priorities/2024%20Mod%20Book.pdf"
+        },
+        {
+          ad: "Öz koruma (RWR + EH yöneticisi + dağıtıcı)",
+          min: 0.9,
+          max: 1.4,
+          merkez: 1.15,
+          dayanak: "ALR-69A 34 adet 19,8 M$ (2009); ALQ-213 0,16 M$; ALE-47 ~0,15 M$",
+          veriTuru: "Sözleşme + bütçe ihtiyacı",
+          kaynakUrl: "https://raytheon.mediaroom.com/index.php?item=1419"
+        }
+      ],
+      destekOrani: {
+        min: 0.33,
+        max: 0.34,
+        kaynak: "MQ-9 SAR %32,8 · MQ-4C SAR %34,0",
+        url: "https://www.esd.whs.mil/Portals/54/Documents/FOID/Reading%20Room/Selected_Acquisition_Reports/FY_2019_SARS/20-F-0568_DOC_61_MQ-9_Reaper_SAR_Dec_2019.pdf"
+      },
+      kiyas: [
+        { ad: "Refakatçi yalnız platform", hesapTuru: "platform", veriTuru: "Bu hesap", kaynakUrl: null },
+        { ad: "XQ-58 Valkyrie (Kasım 2026)", maliyetMetin: "6–8 M$", veriTuru: "Şirket beyanı", kaynakUrl: "https://www.twz.com/air/mq-58-valkyrie-drones-now-cost-6m-8m-each" },
+        { ad: "XQ-58 (USMC 2022)", maliyetMetin: "7,75 M$ (2026 ≈ 8,9)", veriTuru: "Sözleşme", kaynakUrl: "https://www.navalnews.com/naval-news/2023/01/u-s-navy-awards-kratos-15-5-million-contract-for-2-xq-58a-valkyrie-uavs/" },
+        { ad: "MQ-9 halefi hedefi", maliyetMetin: "~10 M$", veriTuru: "Resmî hedef", kaynakUrl: "https://www.twz.com/air/usaf-wants-mq-9-reaper-successor-at-a-fraction-of-the-cost-at-10m-each" },
+        { ad: "Refakatçi tam EH kitli", hesapTuru: "flyaway", veriTuru: "Bu hesap", kaynakUrl: null },
+        { ad: "CCA Increment 1 hedefi", maliyetMetin: "25–30 M$", veriTuru: "Resmî beyan", kaynakUrl: "https://www.airandspaceforces.com/kendall-air-force-100-ccas-five-years/" }
+      ],
+      zayifNoktalar: "Gövde motor/aviyonikten ayrı fiyatlanmıyor (merkez değer yorum); yeni üretim motor fiyatı kamuya açık değil (sivil paketlerden türetildi); EH podu rakamları sözleşme değil, ANG bütçe ihtiyacı."
+    }
   };
 
   window.EscortApp.DATA = DATA;

@@ -1908,6 +1908,43 @@ input[type="range"] {
 
 .rejected-item:first-child { border-top: none; padding-top: 0; }
 
+/* Seri Üretim Birim Maliyeti (24 adet) */
+.kpi-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.seri-assumptions {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.seri-assumptions ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.seri-subhead {
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.seri-link {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 600;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+.seri-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 /* Risk 5x5 Matrix */
 .risk-kpis-bar {
   display: grid;
