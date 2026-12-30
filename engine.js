@@ -275,7 +275,7 @@
     const availableFuelKg = mtowKg - emptyMassKg - totalCarriedMassKg;
     const fuelInfeasible = availableFuelKg <= 0;
     const transitSec = (M_CFG.transitDistKm * 1000) / (M_CFG.transitSpeedKt * 0.514444);
-    const climbFuelKg = M_CFG.climbFuelRefKg * (missionAltFt / M_CFG.climbFuelRefAltFt);
+    const climbFuelKg = M_CFG.climbFuelRefKg * (Math.max(M_CFG.transitAltFt, missionAltFt) / M_CFG.climbFuelRefAltFt);
     const usableRatio = 1 - M_CFG.fuelReserveRatio;
 
     function calcEnduranceFor(vKt, altFt, fuelBudgetKg) {
@@ -309,7 +309,7 @@
 
     const critSpeedKt = ac.id === "c130" ? (ac.lowAltSpeedKt || 335) : missionSpeedKt;
     const critAltFt = ac.id === "c130" ? (ac.lowAltFt || 9000) : missionAltFt;
-    const critClimbFuelKg = M_CFG.climbFuelRefKg * (critAltFt / M_CFG.climbFuelRefAltFt);
+    const critClimbFuelKg = M_CFG.climbFuelRefKg * (Math.max(M_CFG.transitAltFt, critAltFt) / M_CFG.climbFuelRefAltFt);
     let iterMtow = emptyMassKg + totalCarriedMassKg + M_CFG.iterInitFuelKg;
     const iterHistory = [];
     for (let it = 1; it <= 12; it++) {
@@ -375,7 +375,7 @@
 
     const envFormula = [
       "Aktif Profil: " + profileLabel + " | Konfigürasyon: " + cfg.name + " (" + externalPodCount + " dış pod)",
-      "Model Sabitleri (DATA.model): S=" + fmt(S_WING, 0) + " m², AR=" + AR_WING + ", e=" + fmt(OSWALD_E, 2) + ", CD0=" + fmt(M_CFG.cd0Clean, 3) + ", Δf_pod=0,03 m²/pod, CLmax=" + fmt(CL_MAX, 1) + ", %" + Math.round(M_CFG.contThrustRatio * 100) + " sürekli itki, TSFC=" + fmt(M_CFG.tsfcPerHour, 2) + " 1/sa, " + M_CFG.transitDistKm + "+" + M_CFG.transitDistKm + " km (" + M_CFG.transitSpeedKt + " kt/" + (M_CFG.transitAltFt / 1000) + "k ft), %" + Math.round(M_CFG.fuelReserveRatio * 100) + " rezerv",
+      "Model Sabitleri (DATA.model): S=" + fmt(S_WING, 0) + " m², AR=" + AR_WING + ", e=" + fmt(OSWALD_E, 2) + ", CD0=" + fmt(M_CFG.cd0Clean, 3) + ", Δf_pod=" + fmt(M_CFG.podDeltaCd0 * S_WING, 2) + " m²/pod, CLmax=" + fmt(CL_MAX, 1) + ", %" + Math.round(M_CFG.contThrustRatio * 100) + " sürekli itki, TSFC=" + fmt(M_CFG.tsfcPerHour, 2) + " 1/sa, " + M_CFG.transitDistKm + "+" + M_CFG.transitDistKm + " km (" + M_CFG.transitSpeedKt + " kt/" + (M_CFG.transitAltFt / 1000) + "k ft), %" + Math.round(M_CFG.fuelReserveRatio * 100) + " rezerv",
       "Temiz Hız V_temiz = " + fmt(cleanCruiseKt, 1) + " kt  " + propDesc + " | " + podDragTxt,
       stallMarginLine,
       cfg.id === "confc"
